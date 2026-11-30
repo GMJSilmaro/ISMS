@@ -159,8 +159,11 @@ export interface PulloutDetail {
   approvedByName: string | null;
   actualScheduledDate: string | null;
   status: { code: string; name: string; color: string | null };
-  /** Where the units leave from: the branch, or the service center on an SC pull-out. */
-  place: { id: string; name: string };
+  /**
+   * Where the units leave from: the branch, or the service center on an SC pull-out.
+   * `address` is the branch's SAP warehouse address; service centers carry none yet.
+   */
+  place: { id: string; name: string; address: string | null };
   /** Only on pull-outs made before receiving was dropped. */
   warehouse: { id: string; name: string; code: string } | null;
   warehouseLocation: { name: string; code: string } | null;
@@ -553,7 +556,7 @@ export const pulloutPostingService = {
         actualScheduledDate: true,
         createdBy: { select: { name: true } },
         scheduledBy: { select: { name: true } },
-        branch: { select: { id: true, name: true } },
+        branch: { select: { id: true, name: true, address: true } },
         approvalLevels: { where: { level: 1 }, select: { approvedById: true } },
         warehouse: { select: { id: true, name: true, code: true } },
         warehouseLocation: { select: { name: true, code: true } },

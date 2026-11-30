@@ -22,7 +22,7 @@ export interface SlipDocument {
   number: string;
   customer: string;
   date: string;
-  /** Printed as a blank line until branches carry an address. */
+  /** Blank prints an empty line for a handwritten address. */
   address: string;
   /** Extra header row such as "Ref RTV#". */
   reference?: { label: string; value: string };

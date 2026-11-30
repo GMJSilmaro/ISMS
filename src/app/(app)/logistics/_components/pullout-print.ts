@@ -62,7 +62,7 @@ export function pulloutPrintDocument(detail: PulloutDetail, placeCopy: string): 
     customer: detail.place.name,
     // The slip shows a calendar date, so take the Manila date rather than the UTC one.
     date: formatManilaDate(detail.scheduledAt),
-    address: "",
+    address: detail.place.address ?? "",
     extraFields: [
       { label: "Courier Name:", value: detail.courierName?.trim() ?? "" },
       { label: "Total CBM:", value: totalCbmText(lines) },

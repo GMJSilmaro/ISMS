@@ -581,7 +581,7 @@ export const scPulloutPostingService = {
       approvedByName,
       actualScheduledDate: pullout.actualScheduledDate?.toISOString() ?? null,
       status: pullout.statusCode,
-      place: pullout.serviceCenter,
+      place: { ...pullout.serviceCenter, address: null },
       warehouse: null,
       warehouseLocation: null,
       reason: pullout.reasonStatusCode,
