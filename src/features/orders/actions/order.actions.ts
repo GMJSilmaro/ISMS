@@ -451,8 +451,10 @@ export async function createOrderAction(input: {
     const order = await orderService.create(session.user.tenantId, session.user.id, {
       ...input,
       hasFullAccess: hasFullOrderAccess(session.user.permissions),
+      canCreateManual: hasOrderPermission(session.user.permissions, "manual", "create"),
     });
     revalidateOrderPaths(input.orderType);
+    if (order.orderType !== input.orderType) revalidateOrderPaths(order.orderType);
     return { success: true as const, orderId: order.id };
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Failed to create order" };
@@ -546,11 +548,13 @@ export async function updateOrderAction(
     redirect("/dashboard?error=forbidden");
   }
   try {
-    await orderService.updateLines(session.user.tenantId, session.user.id, orderId, {
+    const updated = await orderService.updateLines(session.user.tenantId, session.user.id, orderId, {
       hasFullAccess: hasFullOrderAccess(session.user.permissions),
+      canCreateManual: hasOrderPermission(session.user.permissions, "manual", "create"),
       details: input.details,
     });
     revalidateOrderPaths(existing.orderType);
+    if (updated.orderType !== existing.orderType) revalidateOrderPaths(updated.orderType);
     return { success: true as const };
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Failed to update order" };

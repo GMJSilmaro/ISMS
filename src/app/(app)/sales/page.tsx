@@ -3,6 +3,10 @@ import { Plus } from "lucide-react";
 import { redirect } from "next/navigation";
 
 import { listSalesAction, getSalesKpisAction } from "@/features/sales/actions/sales.actions";
+import {
+  SALES_LIST_DEFAULT_SORT,
+  SALES_LIST_DEFAULT_SORT_DIR,
+} from "@/features/sales/constants/sales-list-sort";
 import { parseSalesListStatusFilter } from "@/features/sales/constants/sales-list-status";
 import {
   canAccessSales,
@@ -33,10 +37,6 @@ import { PageHeader } from "@/app/(app)/_components/page-header";
 import { SalesPageTabs } from "@/app/(app)/sales/_components/sales-page-tabs";
 import { SalesTable } from "@/app/(app)/sales/_components/sales-table";
 import { ScSalesSourceProvider } from "@/app/(app)/sales/_components/sc-sales-source";
-import {
-  SALES_LIST_DEFAULT_SORT,
-  SALES_LIST_DEFAULT_SORT_DIR,
-} from "@/features/sales/constants/sales-list-sort";
 import { SalesKpisStrip } from "@/features/sales/components/sales-kpis";
 import { Button } from "@/components/ui/button";
 

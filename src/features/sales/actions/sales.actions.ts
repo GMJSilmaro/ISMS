@@ -58,7 +58,9 @@ import type {
   SalesReturnsListSort,
 } from "@/features/sales/repositories/sales.repository";
 import {
+  isPlaceholderSaleSerial,
   isToFollowSerial,
+  RESERVED_SALE_NEEDS_REAL_SERIAL,
   TO_FOLLOW_SERIAL_ID,
   TO_FOLLOW_SERIAL_LABEL,
 } from "@/features/sales/constants/to-follow-serial";
@@ -956,6 +958,9 @@ export async function createSaleAction(input: unknown) {
 
   const stockBranchId = parsed.data.alternateBranchId;
   const hasToFollow = details.some((d) => isToFollowSerial(d.serialNumberId));
+  if (parsed.data.reserved && hasToFollow) {
+    return { error: RESERVED_SALE_NEEDS_REAL_SERIAL };
+  }
   // Skip inventory status lookups when every line is TO-FOLLOW (no inventory move).
   const { stkCodeId, targetStatusCodeId, fwCodeId } =
     await resolveSaleEncodeStatusCodes(tenantId, {
@@ -2589,6 +2594,12 @@ export async function updateSaleHeaderAction(input: unknown) {
 
   const currentlyReserved = isSaleReserved(sale.details);
   const nextReserved = data.reserved;
+  if (
+    nextReserved === true &&
+    sale.details.some((line) => isPlaceholderSaleSerial(line.serialNumberId))
+  ) {
+    return { error: RESERVED_SALE_NEEDS_REAL_SERIAL };
+  }
   const reservedToggle = resolveReservedToggle(sale.details, nextReserved);
 
   try {
@@ -2696,6 +2707,7 @@ export async function updateSaleSerialAction(input: unknown) {
           serialNumberId: true,
           deliveryNo: true,
           deliveryDate: true,
+          statusCode: { select: { code: true } },
         },
       },
     },
@@ -2720,6 +2732,15 @@ export async function updateSaleSerialAction(input: unknown) {
     ? sale.details.find((d) => d.id === detailId)
     : sale.details[0];
   if (!targetDetail) return { error: "Sale detail line not found" };
+
+  const reservedSale = isSaleReserved(sale.details);
+  // A reserved sale, or a line already at RSV, cannot go back to the placeholder.
+  if (
+    nextIsToFollow &&
+    (reservedSale || targetDetail.statusCode?.code === "RSV")
+  ) {
+    return { error: RESERVED_SALE_NEEDS_REAL_SERIAL };
+  }
 
   // Line Edit is only for pending TO-FOLLOW placeholders — not real serials.
   if (targetDetail.serialNumberId) {
@@ -2797,7 +2818,7 @@ export async function updateSaleSerialAction(input: unknown) {
 
   try {
     await prisma.$transaction(async (tx) => {
-      let soldStatusCodeId = sldCodeId;
+      let soldStatusCodeId = reservedSale ? rsvCodeId : sldCodeId;
 
       if (nextSerialId) {
         if (!targetDetail.modelId) {

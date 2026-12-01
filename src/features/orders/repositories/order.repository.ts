@@ -25,6 +25,7 @@ import {
   openBranchBrandOrderWhere,
   type OpenBranchBrandOrder,
 } from "@/features/orders/lib/open-branch-brand-order";
+import { planogramRepository } from "@/features/planogram/repositories/planogram.repository";
 import type { BranchOrderStatus, BranchOrderType, Prisma, SapOrderDocType } from "@prisma/client";
 
 /** Shown when approval is attempted against a row that changed after it was opened. */
@@ -88,6 +89,26 @@ export type OrderListSort =
   | "status"
   | "createdAt";
 export type OrderListSortDir = "asc" | "desc";
+
+/** Shelf-plan flag for each line on this page. One lookup for the branches and models shown. */
+async function withOnPlanogramDetails<
+  T extends { branchId: string; details: { modelId: string }[] },
+>(tenantId: string, items: T[]) {
+  const pairs = items.flatMap((order) =>
+    order.details.map((detail) => ({
+      branchId: order.branchId,
+      modelId: detail.modelId,
+    })),
+  );
+  const onPlanogram = await planogramRepository.findOnPlanogramPairs(tenantId, pairs);
+  return items.map((order) => ({
+    ...order,
+    details: order.details.map((detail) => ({
+      ...detail,
+      onPlanogram: onPlanogram.has(`${order.branchId}:${detail.modelId}`),
+    })),
+  }));
+}
 
 function orderPrismaOrderBy(
   field: OrderListSort,
@@ -174,7 +195,7 @@ export const orderRepository = {
       prisma.branchOrder.count({ where }),
     ]);
 
-    return toPaginatedResult(items, total, page, limit);
+    return toPaginatedResult(await withOnPlanogramDetails(tenantId, items), total, page, limit);
   },
 
   countAll(
@@ -501,7 +522,7 @@ export const orderRepository = {
       branchId: string;
       orderType: BranchOrderType;
       createdById: string;
-      notes?: string;
+      notes?: string | null;
       attachments?: string[];
       brandId?: string | null;
       /** Override of the dealer's mode of payment; null follows the dealer. */
@@ -589,6 +610,8 @@ export const orderRepository = {
       orderType: BranchOrderType;
       /** Status the caller saw; the save fails if the order moved on since. */
       fromStatus: BranchOrderStatus;
+      /** Set when Manual or Special lines are reclassified. Omitted leaves the note. */
+      notes?: string | null;
       details: { modelId: string; quantity: number; amount?: number | null }[];
     },
     hooks?: {
@@ -666,8 +689,17 @@ export const orderRepository = {
         approvalLevels: true,
       } satisfies Prisma.BranchOrderInclude;
 
+      const classified = {
+        orderType: data.orderType,
+        ...(data.notes !== undefined ? { notes: data.notes } : {}),
+      };
+
       if (data.fromStatus !== "draft") {
-        return tx.branchOrder.findUniqueOrThrow({ where: { id: orderId }, include });
+        return tx.branchOrder.update({
+          where: { id: orderId, tenantId },
+          data: classified,
+          include,
+        });
       }
 
       await tx.branchOrderApprovalLevel.deleteMany({ where: { orderId } });
@@ -675,6 +707,7 @@ export const orderRepository = {
       return tx.branchOrder.update({
         where: { id: orderId, tenantId },
         data: {
+          ...classified,
           status: initialStatus,
           approvedById: null,
           processedAt: null,

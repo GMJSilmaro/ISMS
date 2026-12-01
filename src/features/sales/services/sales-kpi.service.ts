@@ -1,3 +1,4 @@
+import { manilaMonthWindow, type ManilaMonthWindow } from "@/features/orders/utils/manila-calendar";
 import { reasonStatusRepository } from "@/features/reason-status/repositories/reason-status.repository";
 import {
   canonicalSalesListStatusCode,
@@ -5,6 +6,7 @@ import {
   SALES_LIST_STATUS_CODES,
 } from "@/features/sales/constants/sales-list-status";
 import { salesRepository } from "@/features/sales/repositories/sales.repository";
+import type { SalesLineStatusSource } from "@/features/sales/services/sales-list.service";
 import { matchesSalesListSearch } from "@/features/sales/utils/sales-list-search";
 import {
   loadSalesAtrCodesByCode,
@@ -12,8 +14,6 @@ import {
   resolveToFollowStatusCode,
   type SaleStatusCodeRef,
 } from "@/features/sales/utils/resolve-line-status";
-import type { SalesLineStatusSource } from "@/features/sales/services/sales-list.service";
-import { manilaMonthWindow, type ManilaMonthWindow } from "@/features/orders/utils/manila-calendar";
 import type { KpiStatusCount } from "@/lib/kpi-cards";
 
 const SALE_STATUS_FALLBACK: Record<string, string> = {
@@ -55,8 +55,8 @@ export interface SalesKpiAmountLine {
 
 function pesoFromStored(value: StoredMoney): number | null {
   if (value == null) return null;
-  const raw = typeof value === "number" ? value : value.toString();
-  if (raw.trim() === "") return null;
+  const raw = typeof value === "number" ? String(value) : value.toString();
+  if (typeof raw !== "string" || raw.trim() === "") return null;
   const parsed = Number(raw);
   return Number.isFinite(parsed) ? parsed : null;
 }

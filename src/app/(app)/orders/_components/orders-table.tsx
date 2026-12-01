@@ -38,6 +38,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { BRANCH_ORDER_STATUS_LABELS } from "@/features/orders/constants/order-status";
 import { OrderSourceBadge } from "@/features/orders/components/order-source-badge";
@@ -102,6 +103,8 @@ interface OrderRow {
     remarks?: string | null;
     spRemarks?: string | null;
     model: { id: string; skuCode: string; name?: string; brandId?: string | null };
+    /** False when this SKU is not on the branch shelf plan. */
+    onPlanogram?: boolean;
   }[];
   approvalLevels?: {
     level: number;
@@ -632,17 +635,7 @@ export function OrdersTable({
         id: "lines",
         header: "Lines",
         enableSorting: false,
-        cell: ({ row }) => {
-          const label = row.original.details
-            .map((detail) => `${detail.model.skuCode}×${detail.quantity}`)
-            .join(", ");
-          if (!label) return "—";
-          return (
-            <span className="block max-w-64 truncate" title={label}>
-              {label}
-            </span>
-          );
-        },
+        cell: ({ row }) => <OrderLinesCell details={row.original.details} />,
         meta: { mobile: "detail", className: "max-w-64" },
       }),
       orderColumn.display({
@@ -1087,6 +1080,34 @@ interface OrderReviewButtonProps {
   order: OrderRow;
   viewerPermissions: string[];
   onReview: () => void;
+}
+
+function orderLineSummary(detail: OrderRow["details"][number]): string {
+  const label = `${detail.model.skuCode}×${detail.quantity}`;
+  return detail.onPlanogram === false ? `${label} (Not on shelf)` : label;
+}
+
+function OrderLinesCell({ details }: { details: OrderRow["details"] }) {
+  if (details.length === 0) return "—";
+  const title = details.map(orderLineSummary).join(", ");
+  return (
+    <span className="block max-w-64 truncate" title={title}>
+      {details.map((detail, index) => (
+        <span key={detail.id}>
+          {index > 0 ? ", " : null}
+          {detail.model.skuCode}×{detail.quantity}
+          {detail.onPlanogram === false ? (
+            <Badge
+              variant="outline"
+              className="ml-1 border-amber-200 bg-amber-50 px-1.5 py-0 align-middle font-normal text-amber-800"
+            >
+              Not on shelf
+            </Badge>
+          ) : null}
+        </span>
+      ))}
+    </span>
+  );
 }
 
 function draftSubmitDescription(orderType: string): string {

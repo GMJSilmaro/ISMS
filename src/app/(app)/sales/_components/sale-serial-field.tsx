@@ -241,7 +241,9 @@ export function SaleSerialField({
 
   const options = modelId
     ? [
-        { id: TO_FOLLOW_SERIAL_ID, label: TO_FOLLOW_SERIAL_LABEL },
+        ...(allowToFollow
+          ? [{ id: TO_FOLLOW_SERIAL_ID, label: TO_FOLLOW_SERIAL_LABEL }]
+          : []),
         ...(pinned &&
         !debouncedSearch &&
         !available.some((row) => row.id === pinned.id)
