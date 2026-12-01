@@ -28,6 +28,7 @@ import {
 import { useSalesEditSource } from "@/app/(app)/sales/_components/sales-source";
 import {
   isToFollowSerial,
+  RESERVED_SALE_NEEDS_REAL_SERIAL,
   TO_FOLLOW_SERIAL_ID,
 } from "@/features/sales/constants/to-follow-serial";
 
@@ -42,6 +43,8 @@ export function EditSaleSerialDialog({
   currentDeliveryNo,
   currentDeliveryDate,
   showDelivery,
+  /** Reserved sale: the picker and save cannot use TO-FOLLOW. */
+  reserved = false,
   onClose,
 }: {
   saleId: string;

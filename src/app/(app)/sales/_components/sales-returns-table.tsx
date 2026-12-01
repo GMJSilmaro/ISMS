@@ -139,6 +139,7 @@ type EditingLine = {
   deliveryNo: string | null;
   deliveryDate: string | null;
   showDelivery: boolean;
+  reserved: boolean;
 };
 
 const returnColumn = createColumnHelper<DataTableFeatures, ReturnRow>();
@@ -306,6 +307,7 @@ export function SalesReturnsTable({
       showDelivery: capturesDeliveryReceipt(
         saleDetails.customerDeliveryMethod?.name,
       ),
+      reserved: saleDetails.reserved,
     });
   }
 
@@ -748,6 +750,7 @@ export function SalesReturnsTable({
           currentDeliveryNo={editingLine.deliveryNo}
           currentDeliveryDate={editingLine.deliveryDate}
           showDelivery={editingLine.showDelivery}
+          reserved={editingLine.reserved}
           onClose={() => {
             const saleId = editingLine.saleId;
             setEditingLine(null);

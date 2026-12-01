@@ -51,6 +51,8 @@ export interface SalesListLine {
     id: string;
     transactionNo: string;
     transactionDate: Date | null;
+    /** When the sale was recorded. KPI month pesos use this if the transaction date is blank. */
+    createdAt?: Date;
     customerName: string | null;
     atrStatus: string;
     branchId: string;

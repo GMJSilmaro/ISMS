@@ -30,6 +30,10 @@ import {
   rejectReturnAction,
   type SaleStatusCodeRef,
 } from "@/features/sales/actions/sales.actions";
+import {
+  SALES_LIST_DEFAULT_SORT,
+  SALES_LIST_DEFAULT_SORT_DIR,
+} from "@/features/sales/constants/sales-list-sort";
 import { TO_FOLLOW_SERIAL_LABEL } from "@/features/sales/constants/to-follow-serial";
 import { capturesDeliveryReceipt } from "@/features/sales/utils/delivery-method";
 import {
@@ -98,6 +102,8 @@ type EditingLine = {
   deliveryNo: string | null;
   deliveryDate: string | null;
   showDelivery: boolean;
+  /** Sale is reserved, so the serial picker cannot go back to TO-FOLLOW. */
+  reserved: boolean;
 };
 
 type SalesSortField =
@@ -191,8 +197,8 @@ const stickyCellActions =
 export function SalesTable({
   result,
   capabilities,
-  initialSort = "",
-  initialSortDir = "desc",
+  initialSort = SALES_LIST_DEFAULT_SORT,
+  initialSortDir = SALES_LIST_DEFAULT_SORT_DIR,
   searchQuery = "",
 }: SalesTableProps) {
   const router = useRouter();
@@ -217,9 +223,12 @@ export function SalesTable({
   const [replacementTarget, setReplacementTarget] =
     useState<ReplacementFlowTarget | null>(null);
   const pageSize = parseTablePageSize(result.limit);
-  const sort = (searchParams.get("sort") ?? initialSort) || "";
+  const urlSort = searchParams.get("sort");
+  const sort = urlSort || initialSort || SALES_LIST_DEFAULT_SORT;
   const sortDir = (
-    (searchParams.get("dir") ?? initialSortDir) === "asc" ? "asc" : "desc"
+    ((urlSort ? searchParams.get("dir") : null) ?? initialSortDir) === "asc"
+      ? "asc"
+      : "desc"
   ) as SalesSortDir;
   const status = searchParams.get("status")?.trim() || undefined;
 
@@ -490,6 +499,7 @@ export function SalesTable({
       showDelivery: capturesDeliveryReceipt(
         saleDetails.customerDeliveryMethod?.name,
       ),
+      reserved: saleDetails.reserved,
     });
   }
 
@@ -686,6 +696,7 @@ export function SalesTable({
           currentDeliveryNo={editingLine.deliveryNo}
           currentDeliveryDate={editingLine.deliveryDate}
           showDelivery={editingLine.showDelivery}
+          reserved={editingLine.reserved}
           onClose={() => {
             const saleId = editingLine.saleId;
             setEditingLine(null);

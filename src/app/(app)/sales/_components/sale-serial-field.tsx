@@ -76,6 +76,8 @@ export function SaleSerialField({
   selectedSerial,
   agedSerials = [],
   disabled = false,
+  /** When false, TO-FOLLOW is not a choice. Reserved sales need a real serial. */
+  allowToFollow = true,
   popoverClassName,
   id,
 }: {
@@ -89,6 +91,7 @@ export function SaleSerialField({
   /** Aged sellable serials for this model. Marks the dropdown and the helper line. */
   agedSerials?: readonly AgingSellableSerial[];
   disabled?: boolean;
+  allowToFollow?: boolean;
   popoverClassName?: string;
   id?: string;
 }) {
