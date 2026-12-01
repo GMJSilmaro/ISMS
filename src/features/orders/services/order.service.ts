@@ -10,6 +10,7 @@ import {
 } from "@/features/orders/constants/order-status";
 import { DELIVERY_WORKFLOW_CODE } from "@/features/logistics/constants/workflow-codes";
 import { closeOrderSapDocument } from "@/features/orders/services/order-sap-close";
+import { captureOrderCreationSnapshot } from "@/features/orders/services/order-creation-snapshot.service";
 import {
   canAdminForceCancelOrder,
   canApproveOrder,
@@ -645,6 +646,7 @@ export const orderService = {
       details,
       createdById: userId,
     });
+    await captureOrderCreationSnapshot(tenantId, order.id);
 
     await auditService.log({
       tenantId,
@@ -678,7 +680,7 @@ export const orderService = {
   ) {
     const order = await orderRepository.findById(tenantId, orderId);
     if (!order) throw new Error("Order not found");
-    if (!isOrderEditable(order.status, order.orderType)) {
+    if (!isOrderEditable(order.status)) {
       throw new Error("This order can no longer be edited.");
     }
 
@@ -714,6 +716,7 @@ export const orderService = {
       orderId,
       {
         orderType: order.orderType,
+        fromStatus: order.status,
         details,
       },
       {
@@ -727,6 +730,7 @@ export const orderService = {
           }),
       },
     );
+    await captureOrderCreationSnapshot(tenantId, orderId);
 
     await auditService.log({
       tenantId,
@@ -737,7 +741,7 @@ export const orderService = {
       metadata: {
         ...orderAuditMetadata(updated),
         from: order.status,
-        to: getInitialOrderStatus(order.orderType),
+        to: updated.status,
       },
     });
 
@@ -802,6 +806,7 @@ export const orderService = {
           })),
         }),
     });
+    await captureOrderCreationSnapshot(tenantId, orderId);
 
     await auditService.log({
       tenantId,
@@ -1222,6 +1227,8 @@ export const orderService = {
       });
       await orderRepository.updateStatus(tenantId, orderId, nextStatus);
     }
+    // Models Supply Planning approved without a request join the order here.
+    if (isFinal) await captureOrderCreationSnapshot(tenantId, orderId);
 
     await auditService.log({
       tenantId,

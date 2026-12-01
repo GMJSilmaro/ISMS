@@ -37,6 +37,7 @@ import {
   orderPermissionCandidates,
   orderTypeAccessPermissions,
 } from "@/features/orders/constants/order-permissions";
+import { orderStepPermission } from "@/features/orders/constants/order-step-permissions";
 import {
   manualSpecialHistoryScopes,
   manualSpecialQueueScopes,
@@ -94,6 +95,14 @@ async function requireOrderTypePermission(
   action: "view" | "create" | "approve",
 ) {
   return requireAnyPermission(orderPermissionCandidates(orderType, action));
+}
+
+/** The edit dialog's loaders: Create (drafts) or Edit while Pending SP. */
+async function requireOrderLineEditor(orderType: BranchOrderType) {
+  return requireAnyPermission([
+    ...orderPermissionCandidates(orderType, "create"),
+    orderStepPermission(orderType, "edit_pending"),
+  ]);
 }
 
 async function requireOrderTypePageAccess(orderType: BranchOrderType) {
@@ -332,7 +341,7 @@ export async function listModelsForOrderAction(
   branchId: string,
   orderType: BranchOrderType = "manual",
 ) {
-  const session = await requireOrderTypePermission(orderType, "create");
+  const session = await requireOrderLineEditor(orderType);
   return orderService.listModelsForOrder(
     session.user.tenantId,
     branchId,
@@ -344,7 +353,7 @@ export async function checkOrderWindowAction(
   branchId: string,
   orderType: BranchOrderType,
 ) {
-  const session = await requireOrderTypePermission(orderType, "create");
+  const session = await requireOrderLineEditor(orderType);
   const [policy, ctx] = await Promise.all([
     orderingPolicyService.getPolicy(session.user.tenantId),
     branchRepository.findScheduleContext(session.user.tenantId, branchId),

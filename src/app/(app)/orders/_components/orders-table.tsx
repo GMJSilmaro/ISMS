@@ -568,7 +568,7 @@ export function OrdersTable({
         header: "#",
         enableSorting: false,
         cell: ({ row }) => row.index + 1,
-        meta: { className: "tabular-nums text-muted-foreground" },
+        meta: { mobile: "detail", className: "tabular-nums text-muted-foreground" },
       }),
       orderColumn.accessor((row) => row.orderNumber, {
         id: "orderNumber",
@@ -580,18 +580,21 @@ export function OrdersTable({
         id: "branch",
         header: "Branch",
         enableSorting: true,
+        meta: { mobile: "detail" },
       }),
       orderColumn.display({
         id: "orderType",
         header: "Type",
         enableSorting: true,
         cell: ({ row }) => <OrderTypeBadge orderType={row.original.orderType} />,
+        meta: { mobile: "detail" },
       }),
       orderColumn.display({
         id: "source",
         header: "Source",
         enableSorting: false,
         cell: ({ row }) => <OrderSourceBadge source={row.original.source} />,
+        meta: { mobile: "detail" },
       }),
       orderColumn.display({
         id: "modeOfPayment",
@@ -600,6 +603,7 @@ export function OrdersTable({
         cell: ({ row }) => (
           <ModeOfPaymentBadge modeOfPayment={orderRowModeOfPayment(row.original)} />
         ),
+        meta: { mobile: "detail" },
       }),
       orderColumn.display({
         id: "status",
@@ -622,7 +626,7 @@ export function OrdersTable({
         cell: ({ row }) => (
           <OrderCreatedCell createdBy={row.original.createdBy} value={row.original.createdAt} />
         ),
-        meta: { wrap: true, className: "w-36 max-w-36" },
+        meta: { mobile: "detail", wrap: true, className: "w-36 max-w-36" },
       }),
       orderColumn.display({
         id: "lines",
@@ -639,7 +643,7 @@ export function OrdersTable({
             </span>
           );
         },
-        meta: { className: "max-w-64" },
+        meta: { mobile: "detail", className: "max-w-64" },
       }),
       orderColumn.display({
         id: "actions",
@@ -705,7 +709,8 @@ export function OrdersTable({
             </div>
           );
         },
-        meta: { align: "end", className: "w-px whitespace-nowrap" },
+        // Phones open the buttons from the row details so Order # and Status fit.
+        meta: { mobile: "detail", align: "end", className: "w-px whitespace-nowrap" },
       }),
     ];
     return cols;
@@ -746,7 +751,7 @@ export function OrdersTable({
         }}
         pageSize={{ value: pageSize, onChange: handlePageSizeChange }}
         searchTrailing={
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
               {/* After search, so the list opens over the toolbar instead of the Type column. */}
               {brandOptions.length > 0 || brandId ? (
                 <SearchableSelect
@@ -760,7 +765,7 @@ export function OrdersTable({
                   allowClear
                   side="top"
                   align="end"
-                  className="w-44"
+                  className="min-w-0 flex-1 basis-36 sm:w-44 sm:flex-none"
                 />
               ) : null}
               <SearchableSelect
@@ -774,7 +779,7 @@ export function OrdersTable({
                 allowClear
                 side="top"
                 align="end"
-                className="w-52"
+                className="min-w-0 flex-1 basis-36 sm:w-52 sm:flex-none"
               />
               {/* Always mounted so screen readers announce the change. */}
               <span
