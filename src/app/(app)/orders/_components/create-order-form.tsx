@@ -852,14 +852,20 @@ export function CreateOrderForm({
             <ChevronLeft className="size-4" aria-hidden />
             Back to orders
           </button>
-          <Button type="button" disabled={submitDisabled} onClick={() => setSubmitOpen(true)}>
+          {/* Phones submit from the bar pinned to the bottom of the page. */}
+          <Button
+            type="button"
+            className="hidden md:inline-flex"
+            disabled={submitDisabled}
+            onClick={() => setSubmitOpen(true)}
+          >
             Submit
           </Button>
         </div>
       </header>
       {ready ? (
         <div className="rounded-xl border border-border/70 bg-card shadow-sm">
-          <div className="space-y-8 p-5 sm:p-6">
+          <div className="space-y-8 p-4 sm:p-6">
             <section className="space-y-5">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
@@ -1012,6 +1018,27 @@ export function CreateOrderForm({
               </div>
             </section>
           </div>
+        </div>
+      ) : null}
+      {ready ? (
+        <div className="sticky bottom-0 z-20 -mx-5 -mb-6 flex items-center gap-3 border-t border-border bg-card px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_12px_rgb(0_0_0/0.06)] sm:-mx-7 sm:px-7 md:hidden">
+          <div className="min-w-0 flex-1 text-sm leading-5">
+            <p className="truncate font-medium tabular-nums">
+              {submitQuantity.toLocaleString()} {submitQuantity === 1 ? "unit" : "units"} ·{" "}
+              {submitLines.length.toLocaleString()} {submitLines.length === 1 ? "model" : "models"}
+            </p>
+            <p className="truncate text-muted-foreground tabular-nums">
+              {worksheet ? formatPeso(asideTotals.requestedAmount) : "Loading models…"}
+            </p>
+          </div>
+          <Button
+            type="button"
+            className="h-11 shrink-0 px-6"
+            disabled={submitDisabled}
+            onClick={() => setSubmitOpen(true)}
+          >
+            Submit
+          </Button>
         </div>
       ) : null}
       <CreateOrderSetupDialog
