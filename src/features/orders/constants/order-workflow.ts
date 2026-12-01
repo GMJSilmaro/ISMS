@@ -142,8 +142,8 @@ export function canPersistSpRemarks(
 
 /**
  * Whether the viewer may edit order lines for this status/type.
- * Create permission covers drafts (and Manual pending_sp for PS creators).
- * Optional Manual editors (PS/TL) can edit Manual pending_sp without create.
+ * The type's Create permission covers drafts and Pending SP for every order type.
+ * Manual "Edit while Pending SP" holders (PS/TL) can also edit Manual Pending SP without Create.
  */
 export function canEditOrderLines(opts: {
   status: BranchOrderStatus;
@@ -151,7 +151,7 @@ export function canEditOrderLines(opts: {
   permissions: readonly string[] | undefined;
   hasCreatePermission: boolean;
 }): boolean {
-  if (!isOrderEditable(opts.status, opts.orderType)) return false;
+  if (!isOrderEditable(opts.status)) return false;
   if (opts.hasCreatePermission) return true;
   return (
     opts.orderType === "manual" &&
@@ -307,17 +307,13 @@ export function getOrderActionableQueueStatuses(
 
 /**
  * Whether a branch may still edit an order's lines.
- * Drafts are always editable. Manual orders stay editable while Pending SP
- * so PS/TL can adjust before Supply Planning decides. Freeze after SP acts.
+ * Drafts are always editable. Every order type stays editable while Pending SP
+ * so the branch can adjust before Supply Planning decides. Freeze after SP acts.
  * Editing also requires the branch to be within its ordering window
  * (enforced separately in the order service).
  */
-export function isOrderEditable(
-  status: BranchOrderStatus,
-  orderType?: BranchOrderType,
-): boolean {
-  if (status === "draft") return true;
-  return orderType === "manual" && status === "pending_sp";
+export function isOrderEditable(status: BranchOrderStatus): boolean {
+  return status === "draft" || status === "pending_sp";
 }
 
 /** Hard-delete is allowed only for unsubmitted draft rows (e.g. Suggested auto-replenish). */

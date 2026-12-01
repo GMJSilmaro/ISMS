@@ -680,7 +680,7 @@ export const orderService = {
   ) {
     const order = await orderRepository.findById(tenantId, orderId);
     if (!order) throw new Error("Order not found");
-    if (!isOrderEditable(order.status, order.orderType)) {
+    if (!isOrderEditable(order.status)) {
       throw new Error("This order can no longer be edited.");
     }
 
@@ -716,6 +716,7 @@ export const orderService = {
       orderId,
       {
         orderType: order.orderType,
+        fromStatus: order.status,
         details,
       },
       {
@@ -740,7 +741,7 @@ export const orderService = {
       metadata: {
         ...orderAuditMetadata(updated),
         from: order.status,
-        to: getInitialOrderStatus(order.orderType),
+        to: updated.status,
       },
     });
 

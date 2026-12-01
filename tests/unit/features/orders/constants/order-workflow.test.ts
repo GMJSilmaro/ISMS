@@ -44,11 +44,34 @@ describe("Process II order path", () => {
     expect(declineOrderStatus("pending_ps", "manual")).toBe("rejected");
   });
 
-  it("keeps Manual editable while Pending SP and freezes other live statuses", () => {
+  it("keeps every order type editable while Pending SP and freezes other statuses", () => {
     expect(isOrderEditable("draft")).toBe(true);
-    expect(isOrderEditable("pending_sp", "manual")).toBe(true);
-    expect(isOrderEditable("pending_sp", "special")).toBe(false);
-    expect(isOrderEditable("approved", "manual")).toBe(false);
+    expect(isOrderEditable("pending_sp")).toBe(true);
+    for (const status of ["pending_ps", "pending_tl", "pending_logistics", "approved", "rejected", "cancelled"] as const) {
+      expect(isOrderEditable(status)).toBe(false);
+    }
+  });
+
+  it("lets the type's Create holders edit Pending SP for every order type", () => {
+    for (const orderType of ["manual", "special", "auto_replenish"] as const) {
+      expect(
+        canEditOrderLines({ status: "pending_sp", orderType, permissions: [], hasCreatePermission: true }),
+      ).toBe(true);
+      expect(
+        canEditOrderLines({ status: "pending_tl", orderType, permissions: [], hasCreatePermission: true }),
+      ).toBe(false);
+      expect(
+        canEditOrderLines({ status: "approved", orderType, permissions: [], hasCreatePermission: true }),
+      ).toBe(false);
+    }
+    expect(
+      canEditOrderLines({
+        status: "pending_sp",
+        orderType: "special",
+        permissions: ["orders.manual.edit_pending"],
+        hasCreatePermission: false,
+      }),
+    ).toBe(false);
   });
 
   it("lets Edit while Pending SP change Manual lines without create permission", () => {

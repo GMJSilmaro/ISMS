@@ -577,11 +577,18 @@ export const orderRepository = {
    * Existing lines update quantity and amount only, so requester remarks and SP remarks stay.
    * `syncAllocations` runs inside the lock of this transaction and may reject the edit.
    */
+  /**
+   * Replace an order's lines. A draft moves into its first approval step. A pending
+   * order keeps its status and approval history (an Auto-replenish order edited at
+   * Pending SP stays there and keeps its Team Leader approval).
+   */
   async updateLines(
     tenantId: string,
     orderId: string,
     data: {
       orderType: BranchOrderType;
+      /** Status the caller saw; the save fails if the order moved on since. */
+      fromStatus: BranchOrderStatus;
       details: { modelId: string; quantity: number; amount?: number | null }[];
     },
     hooks?: {
@@ -592,6 +599,14 @@ export const orderRepository = {
     const initialStatus = getInitialOrderStatus(data.orderType);
 
     return prisma.$transaction(async (tx) => {
+      // Locks the row and bumps updatedAt, so an approval opened before this edit
+      // fails its updatedAt check instead of approving lines it never saw.
+      const claimed = await tx.branchOrder.updateMany({
+        where: { id: orderId, tenantId, status: data.fromStatus },
+        data: { updatedAt: new Date() },
+      });
+      if (claimed.count !== 1) throw new Error(ORDER_CHANGED_MESSAGE);
+
       const allocationQtyByDetailId = hooks?.syncAllocations
         ? await hooks.syncAllocations(tx)
         : {};
@@ -645,6 +660,16 @@ export const orderRepository = {
         });
       }
 
+      const include = {
+        branch: { select: { name: true } },
+        details: { include: { model: { select: { skuCode: true } } } },
+        approvalLevels: true,
+      } satisfies Prisma.BranchOrderInclude;
+
+      if (data.fromStatus !== "draft") {
+        return tx.branchOrder.findUniqueOrThrow({ where: { id: orderId }, include });
+      }
+
       await tx.branchOrderApprovalLevel.deleteMany({ where: { orderId } });
 
       return tx.branchOrder.update({
@@ -662,11 +687,7 @@ export const orderRepository = {
             })),
           },
         },
-        include: {
-          branch: { select: { name: true } },
-          details: { include: { model: { select: { skuCode: true } } } },
-          approvalLevels: true,
-        },
+        include,
       });
     });
   },
