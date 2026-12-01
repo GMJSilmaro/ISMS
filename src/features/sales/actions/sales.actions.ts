@@ -84,6 +84,11 @@ import {
 } from "@/features/sales/services/process-return-input";
 import { nextReplacementNo } from "@/features/sales/services/replacement-no";
 import {
+  cancelBranchReturn,
+  cancelReturnInputSchema,
+  cancelSuccessMessage,
+} from "@/features/sales/services/return-cancel";
+import {
   holdCodeId,
   loadReturnReserveCodeIds,
   markSoldSerialReserved,
@@ -121,6 +126,7 @@ import {
   RETURNS_APPROVE,
   RETURNS_APPROVALS_VIEW_PERMISSIONS,
   RETURNS_BRANCH_VIEW_PERMISSIONS,
+  RETURNS_CANCEL,
   RETURNS_COMPLETE,
   RETURNS_EVALUATE,
   RETURNS_REQUEST,
@@ -366,7 +372,7 @@ export async function listSalesReturnsAction(input?: {
   limit?: number;
   sort?: string;
   sortDir?: string;
-  statusIn?: Array<"pending_cs" | "pending_tl" | "approved" | "rejected" | "completed">;
+  statusIn?: Array<"pending_cs" | "pending_tl" | "approved" | "rejected" | "cancelled" | "completed">;
   documentTypeScope?: "branch" | "service" | "all";
 }) {
   const forApprovalsQueue = Boolean(input?.statusIn?.length);
@@ -1785,6 +1791,33 @@ export async function rejectReturnAction(returnRequestId: string, notes?: string
   revalidatePath("/returns");
   revalidatePath("/inventory");
   return { success: true as const };
+}
+
+/**
+ * Cancel a branch Return / Replacement at any step before it is completed (Returns → Cancel
+ * checkbox only). The unit gets its prior status back and the sale reopens; a Service Return /
+ * Replacement at a service center is cancelled there, with its special order and SAP SO.
+ */
+export async function cancelReturnAction(input: unknown) {
+  const session = await requirePermission(RETURNS_CANCEL);
+  const parsed = cancelReturnInputSchema.safeParse(input);
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Invalid input" };
+  try {
+    const result = await cancelBranchReturn(
+      { tenantId: session.user.tenantId, userId: session.user.id },
+      parsed.data,
+    );
+    revalidateServiceReturnSent();
+    revalidatePath("/service-centers/orders");
+    return {
+      success: true as const,
+      message: cancelSuccessMessage(result.path === "service_center" ? result.specialOrder : { kind: "none" }),
+    };
+  } catch (e) {
+    // A special order's SO may already be closed in SAP; reload so the screen shows it.
+    revalidateServiceReturnSent();
+    return { error: e instanceof Error ? e.message : "Could not cancel the return" };
+  }
 }
 
 export async function completeReturnRestoreAction(returnRequestId: string) {

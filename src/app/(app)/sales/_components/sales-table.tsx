@@ -5,6 +5,10 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 
+import {
+  CancelReturnDialog,
+  type CancelReturnTarget,
+} from "@/app/(app)/sales/_components/cancel-return-dialog";
 import { EditSaleHeaderDialog } from "@/app/(app)/sales/_components/edit-sale-header-dialog";
 import { EditSaleSerialDialog } from "@/app/(app)/sales/_components/edit-sale-serial-dialog";
 import { ProcessReturnDialog } from "@/app/(app)/sales/_components/process-return-dialog";
@@ -25,6 +29,7 @@ import {
 import { useSalesSource } from "@/app/(app)/sales/_components/sales-source";
 import {
   approveReturnAction,
+  cancelReturnAction,
   completeReturnRestoreAction,
   evaluateReturnAction,
   rejectReturnAction,
@@ -216,6 +221,7 @@ export function SalesTable({
     useState<SaleDetailsPayload | null>(null);
   const [pendingConfirm, setPendingConfirm] =
     useState<SaleReturnPendingConfirm | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<CancelReturnTarget | null>(null);
   const [processReturnSale, setProcessReturnSale] = useState<{
     sale: SaleDetailsPayload;
     saleDetailId: string;
@@ -655,6 +661,15 @@ export function SalesTable({
           onEditLine={handleEditLine}
           onEditHeader={() => setHeaderEditSale(saleDetails)}
           onReturnAction={handleReturnAction}
+          onCancelReturn={() => {
+            const request = saleDetails.returnRequest;
+            if (!request) return;
+            setCancelTarget({
+              returnRequestId: request.id,
+              transactionNo: saleDetails.transactionNo,
+              status: request.status,
+            });
+          }}
           onOpenChange={(open) => {
             if (!open) {
               setDetailsSaleId(null);
@@ -726,6 +741,17 @@ export function SalesTable({
           }}
         />
       ) : null}
+
+      <CancelReturnDialog
+        target={cancelTarget}
+        cancel={cancelReturnAction}
+        onClose={() => setCancelTarget(null)}
+        onCancelled={() => {
+          setCancelTarget(null);
+          router.refresh();
+          if (detailsSaleId) refreshSaleDetails(detailsSaleId);
+        }}
+      />
 
       <ReplacementFlowDialogs
         target={replacementTarget}

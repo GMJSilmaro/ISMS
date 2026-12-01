@@ -34,6 +34,7 @@ const SALES_ATR_STATUS_FALLBACK: Record<string, SaleStatusCodeRef> = {
   pending_tl: { code: "pending_tl", name: "Pending TL", color: "amber" },
   approved: { code: "approved", name: "Approved", color: "emerald" },
   rejected: { code: "rejected", name: "Rejected", color: "rose" },
+  cancelled: { code: "cancelled", name: "Cancelled", color: "rose" },
   completed: { code: "completed", name: "Completed", color: "emerald" },
   pending_sc: { code: "pending_sc", name: "Pending SC", color: "amber" },
   awaiting_stock: { code: "awaiting_stock", name: "Awaiting Stock", color: "sky" },
@@ -132,7 +133,7 @@ export interface ListedLineStatusSale {
  * 4) No return, no serial, and a reserve sale: Reserve
  * 5) Otherwise the frozen inventory status (Sold, Official Sold, TO FOLLOW)
  *
- * A rejected request is not a lasting status. The line goes back to that sale status.
+ * A rejected or cancelled request is not a lasting status. The line goes back to that sale status.
  * Another line's return does not retitle this line; `keepFrozenStatus` also stops a
  * closed header from covering a sibling that is still Sold or TO FOLLOW.
  */

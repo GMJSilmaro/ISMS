@@ -39,6 +39,22 @@ export const OPEN_RETURN_REQUEST_STATUSES = [
   ...SC_SERVICE_OPEN_RETURN_STATUSES,
 ] as const;
 
+/** Cancel is allowed at every open step; a completed request is already transacted. */
+export const CANCELLABLE_RETURN_REQUEST_STATUSES = OPEN_RETURN_REQUEST_STATUSES;
+
+export type CancellableReturnRequestStatus = (typeof CANCELLABLE_RETURN_REQUEST_STATUSES)[number];
+
+const CANCELLABLE_STATUS_SET = new Set<string>(CANCELLABLE_RETURN_REQUEST_STATUSES);
+
+export function isCancellableReturnStatus(
+  status: string | null | undefined,
+): status is CancellableReturnRequestStatus {
+  return status != null && CANCELLABLE_STATUS_SET.has(status);
+}
+
+/** The request ended without a return (rejected or cancelled): the sale is an open sale again. */
+export const ENDED_WITHOUT_RETURN_STATUSES = ["rejected", "cancelled"] as const;
+
 /**
  * Return-request steps during which the sale keeps a return status (open or finished).
  * Rejected sales go back to their sale status. Later steps must not clear this.

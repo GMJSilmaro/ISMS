@@ -182,6 +182,8 @@ enum ReturnRequestStatus {
   pending_sc
   /// Service Replacement waiting for its special service center order to arrive.
   awaiting_stock
+  /// Withdrawn before the last step: the unit got its prior status back and the sale reopened.
+  cancelled
 }
 
 /// Captured at Sales Process Return submit: restore path vs replacement path.
@@ -468,6 +470,8 @@ model User {
   scReturnRequestsEvaluated          ServiceCenterReturnRequest[]  @relation("ScReturnEvaluatedBy")
   scReturnRequestsApproved           ServiceCenterReturnRequest[]  @relation("ScReturnApprovedBy")
   scReturnRequestsAccepted           ServiceCenterReturnRequest[]  @relation("ScReturnAcceptedBy")
+  returnRequestsCancelled            BranchReturnRequest[]         @relation("ReturnCancelledBy")
+  scReturnRequestsCancelled          ServiceCenterReturnRequest[]  @relation("ScReturnCancelledBy")
   salesReplacementsTransacted        SalesReplacement[]            @relation("SalesReplacementTransactedBy")
   serialNumberHistoriesCreated       SerialNumberHistory[]         @relation("SerialNumberHistoryCreatedBy")
   stockCountSessionsCreated          StockCountSession[]           @relation("StockCountSessionCreatedBy")
@@ -3311,6 +3315,10 @@ model BranchReturnRequest {
   evaluatedAt             DateTime?              @map("evaluated_at")
   approvedAt              DateTime?              @map("approved_at")
   completedAt             DateTime?              @map("completed_at")
+  /// Set when the request is cancelled (any open step); the reason is required.
+  cancelledAt             DateTime?              @map("cancelled_at")
+  cancelledById           String?                @map("cancelled_by_id")
+  cancelReason            String?                @map("cancel_reason")
   createdAt               DateTime               @default(now()) @map("created_at")
   updatedAt               DateTime               @updatedAt @map("updated_at")
 
@@ -3328,6 +3336,7 @@ model BranchReturnRequest {
   evaluatedBy           User?                         @relation("ReturnEvaluatedBy", fields: [evaluatedById], references: [id], onDelete: SetNull)
   approvedBy            User?                         @relation("ReturnApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
   acceptedBy            User?                         @relation("ReturnAcceptedBy", fields: [acceptedById], references: [id], onDelete: SetNull)
+  cancelledBy           User?                         @relation("ReturnCancelledBy", fields: [cancelledById], references: [id], onDelete: SetNull)
 
   @@index([tenantId, status])
   @@index([tenantId, actionType])
@@ -4123,6 +4132,10 @@ model ServiceCenterReturnRequest {
   evaluatedAt     DateTime?           @map("evaluated_at")
   approvedAt      DateTime?           @map("approved_at")
   completedAt     DateTime?           @map("completed_at")
+  /// Set when the request is cancelled (any open step); the reason is required.
+  cancelledAt     DateTime?           @map("cancelled_at")
+  cancelledById   String?             @map("cancelled_by_id")
+  cancelReason    String?             @map("cancel_reason")
   createdAt       DateTime            @default(now()) @map("created_at")
   updatedAt       DateTime            @updatedAt @map("updated_at")
 
@@ -4133,6 +4146,7 @@ model ServiceCenterReturnRequest {
   approvedBy  User?                         @relation("ScReturnApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
   acceptedBy  User?                         @relation("ScReturnAcceptedBy", fields: [acceptedById], references: [id], onDelete: SetNull)
   inspectedBy User?                         @relation("ScReturnInspectedBy", fields: [inspectedById], references: [id], onDelete: SetNull)
+  cancelledBy User?                         @relation("ScReturnCancelledBy", fields: [cancelledById], references: [id], onDelete: SetNull)
   saleDetail            ServiceCenterSalesTransactionDetail? @relation(fields: [saleDetailId], references: [id], onDelete: SetNull)
   documentType          DocumentType?          @relation(fields: [documentTypeId], references: [id], onDelete: SetNull)
   problemDescription    ProblemDescription?    @relation(fields: [problemDescriptionId], references: [id], onDelete: SetNull)

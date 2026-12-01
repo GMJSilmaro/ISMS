@@ -1,4 +1,5 @@
 import {
+  isCancellableReturnStatus,
   isReturnHistoryStatus,
   isScServiceOpenReturnStatus,
   REPLACED_STATUS,
@@ -97,5 +98,18 @@ describe("service center steps (Process V-b)", () => {
 
   it("filters the sales list by Reserve ODRF", () => {
     expect(parseSalesListStatusFilter("odrf")).toBe("ODRF");
+  });
+});
+
+describe("isCancellableReturnStatus", () => {
+  it.each(["pending_cs", "pending_tl", "approved", "pending_sc", "awaiting_stock"])(
+    "allows cancel at %s",
+    (status) => {
+      expect(isCancellableReturnStatus(status)).toBe(true);
+    },
+  );
+
+  it.each(["completed", "rejected", "cancelled", null, undefined])("refuses cancel at %s", (status) => {
+    expect(isCancellableReturnStatus(status)).toBe(false);
   });
 });

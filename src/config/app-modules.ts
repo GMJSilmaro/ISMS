@@ -491,6 +491,7 @@ export const appModules: AppModule[] = [
       { value: "evaluate", label: "Evaluate" },
       { value: "approve", label: "Approve" },
       { value: "complete", label: "Complete" },
+      { value: "cancel", label: "Cancel (any step before Complete)" },
     ],
   },
   {

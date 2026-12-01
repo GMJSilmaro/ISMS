@@ -134,7 +134,10 @@ export async function markSoldSerialReserved(
   return row.statusCode.code;
 }
 
-/** Put a requested unit back to the status remembered on its request history row. */
+/**
+ * Put a requested unit back to the status remembered on its request history row (reject and
+ * cancel). Returns that unit and status, or null when the request never held a unit.
+ */
 export async function restoreSerialAfterReturnReject(
   tx: ReturnReserveTx,
   input: {
@@ -145,9 +148,9 @@ export async function restoreSerialAfterReturnReject(
     codes: ReturnReserveCodeIds;
     holdCode: ReturnHoldCode;
   },
-): Promise<void> {
+): Promise<{ serialNumberId: string; restoredCode: ReturnReserveFromCode } | null> {
   const fromCodeId = holdCodeId(input.holdCode, input.codes);
-  if (!fromCodeId) return;
+  if (!fromCodeId) return null;
   const history = await tx.serialNumberHistory.findFirst({
     where: {
       tenantId: input.tenantId,
@@ -158,7 +161,7 @@ export async function restoreSerialAfterReturnReject(
     select: { serialNumberId: true, details: true },
   });
   const prior = priorInventoryStatusFromHistory(history?.details);
-  if (!history || !prior) return;
+  if (!history || !prior) return null;
 
   await lockSerialNumbers(tx, [history.serialNumberId]);
   await tx.branchInventory.updateMany({
@@ -174,4 +177,5 @@ export async function restoreSerialAfterReturnReject(
       ...statusUpdatedStamp(input.holdCode, prior),
     },
   });
+  return { serialNumberId: history.serialNumberId, restoredCode: prior };
 }

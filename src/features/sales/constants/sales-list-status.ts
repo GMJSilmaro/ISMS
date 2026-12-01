@@ -1,6 +1,9 @@
 import type { Prisma } from "@prisma/client";
 
-import { RETURN_HISTORY_STATUSES } from "@/features/sales/constants/return-history-status";
+import {
+  ENDED_WITHOUT_RETURN_STATUSES,
+  RETURN_HISTORY_STATUSES,
+} from "@/features/sales/constants/return-history-status";
 
 /**
  * Inventory statuses always shown on the Sales list / KPI cards.
@@ -119,7 +122,7 @@ function saleLineListFilter(
             atrStatus: { not: "closed" as const },
             OR: [
               { returnRequest: { is: null } },
-              { returnRequest: { is: { status: "rejected" as const } } },
+              { returnRequest: { is: { status: { in: [...ENDED_WITHOUT_RETURN_STATUSES] } } } },
             ],
           },
           {
