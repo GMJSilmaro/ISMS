@@ -1,5 +1,6 @@
 import { SERVICE_DOCUMENT_TYPE_NAMES } from "@/features/sales/constants/process-return";
 import { salesListDetailWhere } from "@/features/sales/constants/sales-list-status";
+import { saleLineReturnRequestsSelect } from "@/features/sales/services/sale-return-requests";
 import { prisma } from "@/lib/database/client";
 import {
   resolvePagination,
@@ -182,6 +183,7 @@ const salesDetailListInclude = {
           documentType: { select: { name: true } },
         },
       },
+      returnRequests: saleLineReturnRequestsSelect,
       replacements: {
         orderBy: { createdAt: "asc" as const },
         select: saleReplacementPairSelect,
@@ -219,6 +221,7 @@ const salesDetailStatusSourceSelect = {
           documentType: { select: { name: true } },
         },
       },
+      returnRequests: saleLineReturnRequestsSelect,
     },
   },
 } satisfies Prisma.BranchSalesTransactionDetailSelect;
@@ -415,6 +418,7 @@ export const salesRepository = {
             documentType: { select: { name: true } },
           },
         },
+        returnRequests: saleLineReturnRequestsSelect,
         createdBy: { select: { name: true, email: true } },
         replacements: {
           orderBy: { createdAt: "asc" as const },

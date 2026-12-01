@@ -45,6 +45,8 @@ export interface SaleDetailsLine {
   /** YYYY-MM-DD, ready for an <input type="date">. */
   deliveryDate: string | null;
   statusCode: SaleStatusCodeRef | null;
+  /** No return is in progress on the sale and this line has not been returned or replaced. */
+  canRequestReturn: boolean;
 }
 
 export interface SaleDetailsPayload {
@@ -138,7 +140,7 @@ function canRequestReturnOnLine(
   line: SaleDetailsLine,
   showRequestReturn: boolean,
 ): boolean {
-  return showRequestReturn && Boolean(line.serialNumberId);
+  return showRequestReturn && line.canRequestReturn;
 }
 
 function formatOptionalDate(value: string | null | undefined): string | null {
@@ -321,10 +323,7 @@ export function SaleDetailsDialog({
   );
   const totalLines = sale.lines.length;
   const returnStatus = sale.returnRequest?.status;
-  const showRequestReturn =
-    !sale.returnRequest &&
-    sale.atrStatus === "open" &&
-    capabilities.canRequestReturn;
+  const showRequestReturn = capabilities.canRequestReturn;
   const showCsActions =
     returnStatus === "pending_cs" && capabilities.canEvaluateReturn;
   const showTlActions =

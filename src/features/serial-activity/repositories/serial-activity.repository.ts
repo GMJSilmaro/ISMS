@@ -15,7 +15,7 @@ import {
   REPLACED_STATUS,
   SERVICE_REPLACED_STATUS,
   returnHistoryStatusRef,
-  returnRequestAppliesToLine,
+  lineReturnRequest,
 } from "@/features/sales/constants/return-history-status";
 import {
   SERIAL_ACTIVITY_LABELS,
@@ -497,7 +497,8 @@ async function soldSource(
             amount: true,
             branch: { select: { name: true } },
             createdBy: userSelect,
-            returnRequest: {
+            returnRequests: {
+              orderBy: { createdAt: "desc" },
               select: {
                 status: true,
                 actionType: true,
@@ -540,9 +541,9 @@ async function soldSource(
       if (!serial) return [];
       const inventoryCode =
         r.serialNumber?.branchInventories[0]?.statusCode.code ?? null;
-      const request = r.sale.returnRequest;
+      const request = lineReturnRequest(r.sale.returnRequests, r.id);
       const historyStatus =
-        request && returnRequestAppliesToLine(request.saleDetailId, r.id)
+        request
           ? returnHistoryStatusRef(
               request.status,
               request.documentType?.name,

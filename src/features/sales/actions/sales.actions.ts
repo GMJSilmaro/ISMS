@@ -67,9 +67,16 @@ import {
   isServiceDocumentTypeName,
 } from "@/features/sales/constants/process-return";
 import {
+  canRequestLineReturn,
   returnHistoryStatusLabel,
   returnHistoryStatusRef,
+  saleAcceptsReturnRequest,
 } from "@/features/sales/constants/return-history-status";
+import {
+  claimSaleCurrentReturnRequest,
+  SALE_RETURN_IN_PROGRESS,
+  settleSaleAtrAfterReturn,
+} from "@/features/sales/services/sale-return-requests";
 import {
   loadSalesAtrCodesByCode,
   resolveSalesAtrStatusCode,
@@ -1221,7 +1228,9 @@ export async function requestReturnAction(
       atrStatus: true,
       notes: true,
       branch: { select: { name: true } },
-      returnRequest: { select: { id: true } },
+      currentReturnRequestId: true,
+      returnRequest: { select: { status: true } },
+      returnRequests: { select: { status: true, saleDetailId: true } },
       details: {
         orderBy: { createdAt: "asc" },
         select: {
@@ -1236,14 +1245,16 @@ export async function requestReturnAction(
     },
   });
   if (!sale) return { error: "Sale not found" as const };
-  if (sale.returnRequest) return { error: "Return already requested" as const };
-  if (sale.atrStatus !== "open") {
-    return { error: "Sale is not eligible for return" as const };
+  if (!saleAcceptsReturnRequest(sale)) {
+    return { error: SALE_RETURN_IN_PROGRESS };
   }
 
   const targetDetail = sale.details.find((d) => d.id === data.saleDetailId);
   if (!targetDetail) {
     return { error: "Selected sale line does not belong to this transaction" as const };
+  }
+  if (!canRequestLineReturn(sale.returnRequests, targetDetail)) {
+    return { error: "This item is already returned or replaced, or has no serial yet" as const };
   }
 
   const summaryNote = `[${data.actionType === "replacement" ? "Replacement" : "Return"} requested] ${documentType.name} · ${data.stockStatusCode} · ${problemDescriptionText}`;
@@ -1283,12 +1294,11 @@ export async function requestReturnAction(
       select: { id: true, createdAt: true },
     });
 
-    await tx.branchSalesTransaction.update({
-      where: { id: saleId },
-      data: {
-        atrStatus: "reserve",
-        notes: [sale.notes, summaryNote].filter(Boolean).join("\n"),
-      },
+    await claimSaleCurrentReturnRequest(tx, {
+      saleId,
+      expectedCurrentRequestId: sale.currentReturnRequestId,
+      requestId: returnRequest.id,
+      notes: [sale.notes, summaryNote].filter(Boolean).join("\n"),
     });
     if (needsTeamLeader) {
       await recordReturnRequested(
@@ -1345,7 +1355,12 @@ export async function requestReturnAction(
     }
 
     return returnRequest;
+  }).catch((error: unknown) => {
+    // Another line's request on this sale got in first.
+    if (error instanceof Error && error.message === SALE_RETURN_IN_PROGRESS) return null;
+    throw error;
   });
+  if (!created) return { error: SALE_RETURN_IN_PROGRESS };
 
   // Best-effort ATR/ODRF PDF — return still succeeds if PDF generation fails.
   let atrOdrfPdfPath: string | null = null;
@@ -1603,10 +1618,7 @@ async function restoreReturnInventory(input: {
       where: { id: input.returnRequestId },
       data: { status: "completed", completedAt: new Date() },
     });
-    await tx.branchSalesTransaction.update({
-      where: { id: input.sale.id },
-      data: { atrStatus: "closed" },
-    });
+    await settleSaleAtrAfterReturn(tx, input.sale.id);
   });
 
   return { success: true as const, restoredSerialCount: serialIds.length, statusCode };
@@ -2260,7 +2272,6 @@ async function completeReplacementCore(input: {
           data: {
             modelPrice: replacementModelPrice,
             amount: headerAmount,
-            atrStatus: "closed",
           },
         });
       } else {
@@ -2311,11 +2322,6 @@ async function completeReplacementCore(input: {
             deliveryNo: targetDetail?.deliveryNo ?? null,
             deliveryDate: targetDetail?.deliveryDate ?? null,
           },
-        });
-
-        await tx.branchSalesTransaction.update({
-          where: { id: row.sale.id },
-          data: { atrStatus: "closed" },
         });
       }
 
@@ -2386,6 +2392,8 @@ async function completeReplacementCore(input: {
         where: { id: input.returnRequestId },
         data: { status: "completed", completedAt: new Date() },
       });
+      // Closed once every line is done; other lines stay returnable otherwise.
+      await settleSaleAtrAfterReturn(tx, row.sale.id);
     });
   } catch (e) {
     return {

@@ -1,4 +1,8 @@
-import { returnHistoryStatusRef } from "@/features/sales/constants/return-history-status";
+import {
+  canRequestLineReturn,
+  returnHistoryStatusRef,
+  saleAcceptsReturnRequest,
+} from "@/features/sales/constants/return-history-status";
 import { TO_FOLLOW_SERIAL_LABEL } from "@/features/sales/constants/to-follow-serial";
 import { isSaleReserved, toDateInputValue } from "@/features/sales/services/sale-encode";
 import { modelOptionLabel } from "@/features/sales/utils/model-option-label";
@@ -64,6 +68,16 @@ export interface SaleDetailsSource {
     serviceModel?: { skuCode: string; name: string } | null;
     documentType: { name: string } | null;
   } | null;
+  /**
+   * Every request on a branch sale, so each line shows its own return and the other lines
+   * stay returnable. Absent on SC copies, which take one request.
+   */
+  returnRequests?: Array<{
+    status: string;
+    saleDetailId: string | null;
+    actionType: "return" | "replacement" | null;
+    documentType: { name: string } | null;
+  }>;
   /** Original and new serials: SalesReplacement rows on branch sales, the SC request on SC copies. */
   replacements?: Array<{
     originalSerialNumber: {
@@ -102,6 +116,11 @@ export async function toSaleDetailsPayload(tenantId: string, sale: SaleDetailsSo
 
   const proofPaths = parseSaleProofPaths(sale.proof);
   const request = sale.returnRequest;
+  const lineRequests = sale.returnRequests;
+  // Branch sales return their lines one at a time; an SC copy takes a single request.
+  const acceptsReturnRequest = lineRequests
+    ? saleAcceptsReturnRequest(sale)
+    : !request && sale.atrStatus === "open";
   const returnStatusCode = request
     ? (returnHistoryStatusRef(
         request.status,
@@ -176,6 +195,11 @@ export async function toSaleDetailsPayload(tenantId: string, sale: SaleDetailsSo
         // YYYY-MM-DD so <input type="date"> round-trips without timezone drift.
         deliveryDate: toDateInputValue(detail.deliveryDate),
         statusCode: resolveListedLineStatus(detail, sale, toFollowStatus, salesAtrCodes),
+        canRequestReturn:
+          acceptsReturnRequest &&
+          (lineRequests
+            ? canRequestLineReturn(lineRequests, detail)
+            : Boolean(detail.serialNumberId)),
       };
     }),
   };

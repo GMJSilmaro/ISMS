@@ -95,6 +95,67 @@ export function returnRequestAppliesToLine(
   return saleDetailId == null || saleDetailId === lineId;
 }
 
+/** The request is still in progress, so the sale cannot take another one yet. */
+export function isOpenReturnRequestStatus(status: string | null | undefined): boolean {
+  return isCancellableReturnStatus(status);
+}
+
+export interface SaleLineReturnRef {
+  status: string;
+  saleDetailId: string | null;
+}
+
+/**
+ * The request that gives a sale line its lasting status: the open or completed one covering
+ * it. A sale returns its lines one at a time, so a line has at most one; rejected and
+ * cancelled requests leave the line as it was.
+ */
+export function lineReturnRequest<T extends SaleLineReturnRef>(
+  requests: readonly T[],
+  lineId: string,
+): T | null {
+  return (
+    requests.find(
+      (request) =>
+        isReturnHistoryStatus(request.status) &&
+        returnRequestAppliesToLine(request.saleDetailId, lineId),
+    ) ?? null
+  );
+}
+
+/**
+ * The sale can take a new Return / Replacement: no request is in progress. ATR Reserve means
+ * a return is still running. A Closed ATR is fine: older sales closed after their first return.
+ */
+export function saleAcceptsReturnRequest(sale: {
+  atrStatus: string;
+  returnRequest?: { status: string } | null;
+}): boolean {
+  return sale.atrStatus !== "reserve" && !isOpenReturnRequestStatus(sale.returnRequest?.status);
+}
+
+/** This line can be returned / replaced: it has a serial and no open or finished return. */
+export function canRequestLineReturn(
+  requests: readonly SaleLineReturnRef[],
+  line: { id: string; serialNumberId: string | null },
+): boolean {
+  return Boolean(line.serialNumberId) && lineReturnRequest(requests, line.id) == null;
+}
+
+/** ATR after a request ends: Closed once every line is returned or replaced, else Open. */
+export function atrStatusAfterReturn(
+  lineIds: readonly string[],
+  requests: readonly SaleLineReturnRef[],
+): "open" | "closed" {
+  const done = lineIds.every((lineId) =>
+    requests.some(
+      (request) =>
+        request.status === "completed" && returnRequestAppliesToLine(request.saleDetailId, lineId),
+    ),
+  );
+  return lineIds.length > 0 && done ? "closed" : "open";
+}
+
 export function returnHistoryStatusLabel(
   service: boolean,
   actionType?: ReturnHistoryAction | null,

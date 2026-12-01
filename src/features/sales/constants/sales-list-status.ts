@@ -95,7 +95,8 @@ export function salesListStatusCodesMatch(
  * same columns). Typed per table by the wrappers below.
  *
  * Default (KPIs, order analytics): open sales only. Closed ATR headers and
- * in-progress returns stay off those counts.
+ * in-progress returns stay off those counts, and so does a line already returned or
+ * replaced on a sale whose other lines are still open.
  *
  * Sales list (`includeReturnHistory`): also keeps open and finished returns,
  * including a closed ATR, so the line can show its Sales & ATR step or
@@ -137,6 +138,9 @@ function saleLineListFilter(
   return {
     AND: [
       { sale },
+      ...(options?.includeReturnHistory
+        ? []
+        : [{ returnRequests: { none: { status: "completed" as const } } }]),
       {
         OR: [
           { statusCode: { code: { in: [...SALES_LIST_STATUS_CODES] } } },

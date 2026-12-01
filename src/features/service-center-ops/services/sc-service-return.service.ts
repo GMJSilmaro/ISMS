@@ -21,16 +21,25 @@ import {
   isServiceDocumentTypeName,
 } from "@/features/sales/constants/process-return";
 import {
+  canRequestLineReturn,
   isScServiceOpenReturnStatus,
+  OPEN_RETURN_REQUEST_STATUSES,
   RESERVE_ODRF_CODE,
   RESERVE_ODRF_STATUS,
   returnHistoryStatusLabel,
+  saleAcceptsReturnRequest,
+  SC_SERVICE_OPEN_RETURN_STATUSES,
   type ScServiceOpenReturnStatus,
 } from "@/features/sales/constants/return-history-status";
 import { TO_FOLLOW_SERIAL_LABEL } from "@/features/sales/constants/to-follow-serial";
 import { generateAndStoreAtrOdrfPdf } from "@/features/sales/services/atr-odrf-pdf";
 import type { ProcessReturnPayload } from "@/features/sales/services/process-return-input";
 import { nextReplacementNo } from "@/features/sales/services/replacement-no";
+import {
+  claimSaleCurrentReturnRequest,
+  SALE_RETURN_IN_PROGRESS,
+  settleSaleAtrAfterReturn,
+} from "@/features/sales/services/sale-return-requests";
 import { assertScInScope } from "@/features/service-center-ops/services/sc-scope";
 import { assertSerialsNotFrozenInStockCount } from "@/features/stock-audit/services/stock-count-freeze";
 import {
@@ -319,15 +328,18 @@ async function requireReceivingServiceCenter(tenantId: string, serviceCenterId: 
 }
 
 /**
- * Keeps the branch sale this SC copy came from in step with the SC request: its return request
- * gets the same status, and its sale the matching ATR status. Older SC sales have no branch sale.
+ * Keeps the branch sale this SC copy came from in step with the SC request: its open return
+ * request gets the same status, and its sale the matching ATR status. Older SC sales have no
+ * branch sale. A branch sale has one open request at a time, and that is this copy's; its
+ * earlier, finished requests are left alone. A completed request closes the ATR only once
+ * every line of the branch sale is done.
  */
 async function syncBranchSale(
   tx: Tx,
   request: { tenantId: string; sale: { sourceBranchSale: { id: string } | null } },
   update: {
     status: ReturnRequestStatus;
-    atrStatus?: AtrStatus;
+    atrStatus?: Exclude<AtrStatus, "closed">;
     completedAt?: Date;
     evaluationNotes?: string;
     cancelled?: { at: Date; byId: string; reason: string };
@@ -336,7 +348,11 @@ async function syncBranchSale(
   const branchSaleId = request.sale.sourceBranchSale?.id;
   if (!branchSaleId) return;
   await tx.branchReturnRequest.updateMany({
-    where: { saleId: branchSaleId, tenantId: request.tenantId },
+    where: {
+      saleId: branchSaleId,
+      tenantId: request.tenantId,
+      status: { in: [...OPEN_RETURN_REQUEST_STATUSES] },
+    },
     data: {
       status: update.status,
       ...(update.completedAt ? { completedAt: update.completedAt } : {}),
@@ -350,7 +366,9 @@ async function syncBranchSale(
         : {}),
     },
   });
-  if (update.atrStatus) {
+  if (update.status === "completed") {
+    await settleSaleAtrAfterReturn(tx, branchSaleId);
+  } else if (update.atrStatus) {
     await tx.branchSalesTransaction.update({
       where: { id: branchSaleId },
       data: { atrStatus: update.atrStatus },
@@ -797,8 +815,9 @@ export const scServiceReturnService = {
         atrStatus: true,
         notes: true,
         branch: { select: { name: true } },
-        returnRequest: { select: { id: true } },
-        serviceCenterCopy: { select: { id: true } },
+        currentReturnRequestId: true,
+        returnRequest: { select: { status: true } },
+        returnRequests: { select: { status: true, saleDetailId: true } },
         details: {
           select: {
             id: true,
@@ -820,11 +839,13 @@ export const scServiceReturnService = {
       },
     });
     if (!sale) throw new Error("Sale not found");
-    if (sale.returnRequest || sale.serviceCenterCopy) throw new Error("Return already requested");
-    if (sale.atrStatus !== "open") throw new Error("Sale is not eligible for return");
+    if (!saleAcceptsReturnRequest(sale)) throw new Error(SALE_RETURN_IN_PROGRESS);
     const line = sale.details.find((detail) => detail.id === payload.saleDetailId);
     if (!line) throw new Error("Selected sale line does not belong to this transaction");
     if (!line.serialNumberId) throw new Error("Encode the serial number on this line before requesting a return");
+    if (!canRequestLineReturn(sale.returnRequests, line)) {
+      throw new Error("This item is already returned or replaced");
+    }
     const serialNumberId = line.serialNumberId;
     const lineAmount = line.saleAmount ?? line.amount ?? line.modelPrice ?? 0;
 
@@ -892,9 +913,11 @@ export const scServiceReturnService = {
         },
         select: { id: true },
       });
-      await tx.branchSalesTransaction.update({
-        where: { id: sale.id },
-        data: { atrStatus: "reserve", notes: [sale.notes, summaryNote].filter(Boolean).join("\n") },
+      await claimSaleCurrentReturnRequest(tx, {
+        saleId: sale.id,
+        expectedCurrentRequestId: sale.currentReturnRequestId,
+        requestId: branchRequest.id,
+        notes: [sale.notes, summaryNote].filter(Boolean).join("\n"),
       });
 
       const copy = await tx.serviceCenterSalesTransaction.create({
@@ -1301,7 +1324,7 @@ export const scServiceReturnService = {
         stockCodeId,
       });
       await tx.serviceCenterSalesTransaction.update({ where: { id: request.sale.id }, data: { atrStatus: "closed" } });
-      await syncBranchSale(tx, request, { status: "completed", atrStatus: "closed", completedAt: now });
+      await syncBranchSale(tx, request, { status: "completed", completedAt: now });
       await tx.serialNumberHistory.create({
         data: {
           tenantId: actor.tenantId,
@@ -1482,7 +1505,7 @@ export const scServiceReturnService = {
         data: { statusCodeId: sldCodeId },
       });
       await tx.serviceCenterSalesTransaction.update({ where: { id: request.sale.id }, data: { atrStatus: "closed" } });
-      await syncBranchSale(tx, request, { status: "completed", atrStatus: "closed", completedAt: now });
+      await syncBranchSale(tx, request, { status: "completed", completedAt: now });
       await recordBranchSaleReplacement(tx, {
         request,
         userId: actor.userId,
@@ -1740,9 +1763,15 @@ export const scServiceReturnService = {
   },
 
   /** The SC request on the copy of this branch sale (the branch request mirrors it). */
+  /** The open SC request behind a branch sale (one per Service Return; one open at a time). */
   async findForBranchSale(tenantId: string, branchSaleId: string): Promise<{ id: string } | null> {
     return prisma.serviceCenterReturnRequest.findFirst({
-      where: { tenantId, sale: { sourceBranchSaleId: branchSaleId } },
+      where: {
+        tenantId,
+        sale: { sourceBranchSaleId: branchSaleId },
+        status: { in: [...SC_SERVICE_OPEN_RETURN_STATUSES] },
+      },
+      orderBy: { createdAt: "desc" },
       select: { id: true },
     });
   },

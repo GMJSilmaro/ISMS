@@ -1,11 +1,15 @@
 import {
+  atrStatusAfterReturn,
+  canRequestLineReturn,
   isCancellableReturnStatus,
   isReturnHistoryStatus,
   isScServiceOpenReturnStatus,
+  lineReturnRequest,
   REPLACED_STATUS,
   RESERVE_ODRF_STATUS,
   RETURNED_STATUS,
   returnHistoryStatusRef,
+  saleAcceptsReturnRequest,
   SERVICE_REPLACED_STATUS,
   SERVICE_RETURNED_STATUS,
 } from "@/features/sales/constants/return-history-status";
@@ -111,5 +115,76 @@ describe("isCancellableReturnStatus", () => {
 
   it.each(["completed", "rejected", "cancelled", null, undefined])("refuses cancel at %s", (status) => {
     expect(isCancellableReturnStatus(status)).toBe(false);
+  });
+});
+
+describe("returning a multi-item sale one line at a time", () => {
+  const line1 = { id: "line-1", serialNumberId: "serial-1" };
+  const line2 = { id: "line-2", serialNumberId: "serial-2" };
+  const lineIds = [line1.id, line2.id];
+
+  it("takes a new request once the current one has ended", () => {
+    expect(saleAcceptsReturnRequest({ atrStatus: "open", returnRequest: null })).toBe(true);
+    expect(saleAcceptsReturnRequest({ atrStatus: "open", returnRequest: { status: "completed" } })).toBe(true);
+    expect(saleAcceptsReturnRequest({ atrStatus: "open", returnRequest: { status: "rejected" } })).toBe(true);
+    expect(saleAcceptsReturnRequest({ atrStatus: "open", returnRequest: { status: "cancelled" } })).toBe(true);
+    // Older sales closed after their first return still take the other lines.
+    expect(saleAcceptsReturnRequest({ atrStatus: "closed", returnRequest: { status: "completed" } })).toBe(true);
+  });
+
+  it.each(["pending_cs", "pending_tl", "approved", "pending_sc", "awaiting_stock"])(
+    "waits while a request is at %s",
+    (status) => {
+      expect(saleAcceptsReturnRequest({ atrStatus: "reserve", returnRequest: { status } })).toBe(false);
+      expect(saleAcceptsReturnRequest({ atrStatus: "open", returnRequest: { status } })).toBe(false);
+    },
+  );
+
+  it("keeps a returned or replaced line from being requested again, and leaves the others open", () => {
+    const requests = [{ status: "completed", saleDetailId: line1.id }];
+    expect(canRequestLineReturn(requests, line1)).toBe(false);
+    expect(canRequestLineReturn(requests, line2)).toBe(true);
+  });
+
+  it("lets a line be requested again after its request was rejected or cancelled", () => {
+    expect(canRequestLineReturn([{ status: "rejected", saleDetailId: line1.id }], line1)).toBe(true);
+    expect(canRequestLineReturn([{ status: "cancelled", saleDetailId: line1.id }], line1)).toBe(true);
+  });
+
+  it("needs a serial on the line", () => {
+    expect(canRequestLineReturn([], { id: "line-3", serialNumberId: null })).toBe(false);
+  });
+
+  it("treats an older request without a line as covering the whole sale", () => {
+    const requests = [{ status: "completed", saleDetailId: null }];
+    expect(canRequestLineReturn(requests, line2)).toBe(false);
+    expect(atrStatusAfterReturn(lineIds, requests)).toBe("closed");
+  });
+
+  it("finds the line's own open or finished request, skipping rejected ones", () => {
+    const requests = [
+      { status: "pending_tl", saleDetailId: line2.id },
+      { status: "rejected", saleDetailId: line1.id },
+      { status: "completed", saleDetailId: line1.id },
+    ];
+    expect(lineReturnRequest(requests, line1.id)?.status).toBe("completed");
+    expect(lineReturnRequest(requests, line2.id)?.status).toBe("pending_tl");
+    expect(lineReturnRequest(requests, "line-3")).toBeNull();
+  });
+
+  it("closes the ATR only once every line is returned or replaced", () => {
+    expect(atrStatusAfterReturn(lineIds, [{ status: "completed", saleDetailId: line1.id }])).toBe("open");
+    expect(
+      atrStatusAfterReturn(lineIds, [
+        { status: "completed", saleDetailId: line1.id },
+        { status: "rejected", saleDetailId: line2.id },
+      ]),
+    ).toBe("open");
+    expect(
+      atrStatusAfterReturn(lineIds, [
+        { status: "completed", saleDetailId: line1.id },
+        { status: "completed", saleDetailId: line2.id },
+      ]),
+    ).toBe("closed");
   });
 });
