@@ -10,6 +10,7 @@ import {
   RETURNED_STATUS,
   returnHistoryStatusRef,
   saleAcceptsReturnRequest,
+  saleReturnSummaryRef,
   SERVICE_REPLACED_STATUS,
   SERVICE_RETURNED_STATUS,
 } from "@/features/sales/constants/return-history-status";
@@ -186,5 +187,56 @@ describe("returning a multi-item sale one line at a time", () => {
         { status: "completed", saleDetailId: line2.id },
       ]),
     ).toBe("closed");
+  });
+});
+
+describe("saleReturnSummaryRef", () => {
+  const lineIds = ["line-1", "line-2", "line-3"];
+  const service = { name: "Service Return" };
+
+  it("is null until a line is finished", () => {
+    expect(saleReturnSummaryRef(lineIds, [])).toBeNull();
+    expect(saleReturnSummaryRef(lineIds, [{ status: "rejected", saleDetailId: "line-1" }])).toBeNull();
+  });
+
+  it("reads Partially Replaced while other lines are still sold", () => {
+    expect(
+      saleReturnSummaryRef(lineIds, [
+        { status: "completed", saleDetailId: "line-1", actionType: "replacement" },
+        { status: "cancelled", saleDetailId: "line-2", actionType: "return" },
+      ]),
+    ).toEqual({ code: "partially_replaced", name: "Partially Replaced", color: "violet" });
+  });
+
+  it("reads Partially Returned/Replaced for a mix", () => {
+    expect(
+      saleReturnSummaryRef(lineIds, [
+        { status: "completed", saleDetailId: "line-1", actionType: "replacement" },
+        { status: "completed", saleDetailId: "line-2", actionType: "return" },
+      ])?.name,
+    ).toBe("Partially Returned/Replaced");
+  });
+
+  it("drops Partially once every line is done", () => {
+    expect(
+      saleReturnSummaryRef(
+        lineIds,
+        lineIds.map((saleDetailId) => ({ status: "completed", saleDetailId, actionType: "return" as const })),
+      ),
+    ).toEqual({ code: "returned", name: RETURNED_STATUS, color: "violet" });
+  });
+
+  it("uses service wording only when every finished request was a service one", () => {
+    expect(
+      saleReturnSummaryRef(lineIds, [
+        { status: "completed", saleDetailId: "line-1", actionType: "return", documentType: service },
+      ])?.name,
+    ).toBe(`Partially ${SERVICE_RETURNED_STATUS}`);
+    expect(
+      saleReturnSummaryRef(lineIds, [
+        { status: "completed", saleDetailId: "line-1", actionType: "return", documentType: service },
+        { status: "completed", saleDetailId: "line-2", actionType: "return" },
+      ])?.name,
+    ).toBe("Partially Returned");
   });
 });

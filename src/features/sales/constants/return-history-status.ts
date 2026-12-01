@@ -142,6 +142,39 @@ export function canRequestLineReturn(
   return Boolean(line.serialNumberId) && lineReturnRequest(requests, line.id) == null;
 }
 
+/**
+ * Sale-level label for the lines finished so far: "Partially Returned" while other lines are
+ * still sold, "Returned" once every line is done. Returns and replacements together read
+ * "Returned/Replaced"; service wording only when every finished request was a service one.
+ * Null when no line is finished.
+ */
+export function saleReturnSummaryRef(
+  lineIds: readonly string[],
+  requests: readonly (SaleLineReturnRef & {
+    actionType?: ReturnHistoryAction | null;
+    documentType?: { name: string } | null;
+  })[],
+): ReturnHistoryStatusRef | null {
+  const finished = requests.filter((request) => request.status === "completed");
+  if (finished.length === 0) return null;
+  const allLinesDone = lineIds.every((lineId) =>
+    finished.some((request) => returnRequestAppliesToLine(request.saleDetailId, lineId)),
+  );
+  const actions = new Set(
+    finished.map((request) => (request.actionType === "replacement" ? "replacement" : "return")),
+  );
+  const service = finished.every((request) =>
+    isServiceDocumentTypeName(request.documentType?.name),
+  );
+  const label = returnHistoryStatusLabel(service, actions.size === 1 ? [...actions][0] : null);
+  const name = allLinesDone ? label : `Partially ${label}`;
+  return {
+    code: name.toLowerCase().replace(/[^a-z]+/g, "_"),
+    name,
+    color: service ? "teal" : "violet",
+  };
+}
+
 /** ATR after a request ends: Closed once every line is returned or replaced, else Open. */
 export function atrStatusAfterReturn(
   lineIds: readonly string[],

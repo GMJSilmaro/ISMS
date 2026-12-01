@@ -1,7 +1,9 @@
 import {
   canRequestLineReturn,
+  isOpenReturnRequestStatus,
   returnHistoryStatusRef,
   saleAcceptsReturnRequest,
+  saleReturnSummaryRef,
 } from "@/features/sales/constants/return-history-status";
 import { TO_FOLLOW_SERIAL_LABEL } from "@/features/sales/constants/to-follow-serial";
 import { isSaleReserved, toDateInputValue } from "@/features/sales/services/sale-encode";
@@ -121,12 +123,23 @@ export async function toSaleDetailsPayload(tenantId: string, sale: SaleDetailsSo
   const acceptsReturnRequest = lineRequests
     ? saleAcceptsReturnRequest(sale)
     : !request && sale.atrStatus === "open";
+  // An open request shows its step (the header actions work on it). Otherwise a branch sale
+  // sums up its finished lines: Partially Returned / Replaced, or Returned / Replaced when all are.
+  const finishedSummary =
+    request && lineRequests && !isOpenReturnRequestStatus(request.status)
+      ? saleReturnSummaryRef(
+          sale.details.map((detail) => detail.id),
+          lineRequests,
+        )
+      : null;
   const returnStatusCode = request
-    ? (returnHistoryStatusRef(
+    ? (finishedSummary ??
+      returnHistoryStatusRef(
         request.status,
         request.documentType?.name,
         request.actionType,
-      ) ?? resolveSalesAtrStatusCode(request.status, salesAtrCodes))
+      ) ??
+      resolveSalesAtrStatusCode(request.status, salesAtrCodes))
     : null;
 
   return {
