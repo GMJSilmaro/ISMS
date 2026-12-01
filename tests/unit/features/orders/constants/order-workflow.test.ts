@@ -6,7 +6,7 @@ import {
   canCancelApprovedOrder,
   canDeleteDraftOrder,
   canEditOrderLines,
-  canOptionallyEditManualOrder,
+  canEditPendingOrder,
   canPersistSpRemarks,
   declineOrderStatus,
   getInitialOrderStatus,
@@ -52,31 +52,46 @@ describe("Process II order path", () => {
     }
   });
 
-  it("lets the type's Create holders edit Pending SP for every order type", () => {
+  it("checks only the type's Edit while Pending SP at Pending SP, and only Create on drafts", () => {
     for (const orderType of ["manual", "special", "auto_replenish"] as const) {
+      const editPending = [`orders.${orderType}.edit_pending`];
+      expect(canEditPendingOrder(orderType, editPending)).toBe(true);
+      expect(
+        canEditOrderLines({ status: "pending_sp", orderType, permissions: editPending, hasCreatePermission: false }),
+      ).toBe(true);
+      // Create alone no longer edits a submitted order.
       expect(
         canEditOrderLines({ status: "pending_sp", orderType, permissions: [], hasCreatePermission: true }),
+      ).toBe(false);
+      expect(
+        canEditOrderLines({ status: "draft", orderType, permissions: [], hasCreatePermission: true }),
       ).toBe(true);
       expect(
-        canEditOrderLines({ status: "pending_tl", orderType, permissions: [], hasCreatePermission: true }),
+        canEditOrderLines({ status: "draft", orderType, permissions: editPending, hasCreatePermission: false }),
       ).toBe(false);
-      expect(
-        canEditOrderLines({ status: "approved", orderType, permissions: [], hasCreatePermission: true }),
-      ).toBe(false);
+      for (const status of ["pending_tl", "approved"] as const) {
+        expect(
+          canEditOrderLines({ status, orderType, permissions: editPending, hasCreatePermission: true }),
+        ).toBe(false);
+      }
     }
+    expect(canEditPendingOrder("special", ["orders.manual.edit_pending"])).toBe(false);
+  });
+
+  it("shows Pending SP in the queue for each type's Edit while Pending SP", () => {
+    expect(getOrderQueueStatuses("special", ["orders.special.edit_pending"])).toEqual(["pending_sp"]);
     expect(
-      canEditOrderLines({
-        status: "pending_sp",
-        orderType: "special",
-        permissions: ["orders.manual.edit_pending"],
-        hasCreatePermission: false,
-      }),
-    ).toBe(false);
+      getOrderQueueStatuses("auto_replenish", [
+        "orders.auto_replenish.approve_tl",
+        "orders.auto_replenish.edit_pending",
+      ]),
+    ).toEqual(["pending_tl", "pending_sp"]);
+    expect(getOrderQueueStatuses("auto_replenish", ["orders.manual.edit_pending"])).toEqual([]);
   });
 
   it("lets Edit while Pending SP change Manual lines without create permission", () => {
-    expect(canOptionallyEditManualOrder(["orders.manual.edit_pending"])).toBe(true);
-    expect(canOptionallyEditManualOrder(["tl", "ps"])).toBe(false);
+    expect(canEditPendingOrder("manual", ["orders.manual.edit_pending"])).toBe(true);
+    expect(canEditPendingOrder("manual", ["tl", "ps"])).toBe(false);
     expect(
       canEditOrderLines({
         status: "pending_sp",

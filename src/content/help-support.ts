@@ -538,7 +538,7 @@ export const HELP_FAQ_CATEGORIES: HelpFaqCategory[] = [
         id: "orders-4",
         question: "Can I edit an order after submission?",
         answer:
-          "Yes, while it is Pending SP. Open the order and use Edit to change lines or quantities until Supply Planning approves or cancels it. This works for manual, special, and auto-replenish orders. The order stays at Pending SP and keeps its earlier approvals. After Supply Planning acts, the order is locked.",
+          "Yes, while it is Pending SP, if your role has Edit while Pending SP for that order type (Settings → Roles). Open the order and use Edit to change lines or quantities until Supply Planning approves or cancels it. This works for manual, special, and auto-replenish orders. The order stays at Pending SP and keeps its earlier approvals. After Supply Planning acts, the order is locked.",
       },
       {
         id: "orders-5",
