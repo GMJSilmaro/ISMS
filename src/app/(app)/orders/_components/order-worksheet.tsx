@@ -1050,7 +1050,7 @@ function shareWidth(weight: number, total: number): string {
 function worksheetColumns(input: WorksheetColumnInput): DataTableColumn<ProjectedWorksheetLine>[] {
   switch (input.columnSet) {
     case "supply-planning":
-      return supplyPlanningColumns(input.orderType);
+      return supplyPlanningColumns(input);
     case "default":
       return defaultWorksheetColumns(input);
     default: {
@@ -1060,10 +1060,12 @@ function worksheetColumns(input: WorksheetColumnInput): DataTableColumn<Projecte
   }
 }
 
+/** Approved is left out when `showApprovedQty` is off, e.g. a history order not yet approved. */
 function supplyPlanningColumns(
-  orderType: BranchOrderType,
+  input: Pick<WorksheetColumnInput, "orderType" | "showApprovedQty">,
 ): DataTableColumn<ProjectedWorksheetLine>[] {
-  return [
+  const { orderType } = input;
+  const columns: DataTableColumn<ProjectedWorksheetLine>[] = [
     {
       id: "index",
       header: () => <span>No.</span>,
@@ -1136,21 +1138,24 @@ function supplyPlanningColumns(
       meta: fitColumn("5rem", "end"),
       cell: SupplyPlanningCbmColumnCell,
     },
-    {
+  ];
+  if (input.showApprovedQty) {
+    columns.push({
       id: "approved",
       header: () => (
         <WorksheetHeader label="Approved" help={WORKSHEET_COLUMN_HELP.approved} alignEnd />
       ),
       meta: fitColumn("5.5rem", "end"),
       cell: ApprovedColumnCell,
-    },
-    {
-      id: "spRemarks",
-      header: () => <WorksheetHeader label="SP remarks" help={WORKSHEET_COLUMN_HELP.spNote} />,
-      meta: fitColumn("12rem", undefined, "top"),
-      cell: SpRemarksColumnCell,
-    },
-  ];
+    });
+  }
+  columns.push({
+    id: "spRemarks",
+    header: () => <WorksheetHeader label="SP remarks" help={WORKSHEET_COLUMN_HELP.spNote} />,
+    meta: fitColumn("12rem", undefined, "top"),
+    cell: SpRemarksColumnCell,
+  });
+  return columns;
 }
 
 function defaultWorksheetColumns(input: WorksheetColumnInput): DataTableColumn<ProjectedWorksheetLine>[] {
@@ -1466,6 +1471,7 @@ function WorksheetLinesTable({
   sections?: WorksheetRequestedSections<ProjectedWorksheetLine> | null;
   minWidth?: string;
 }) {
+  const { approvedQtyEditable } = useWorksheetGrid();
   const table = useTable({
     features: dataTableFeatures,
     data: rows,
@@ -1525,6 +1531,7 @@ function WorksheetLinesTable({
                     {opensSection ? (
                       <WorksheetSectionRow
                         requested={requested}
+                        canAdd={approvedQtyEditable}
                         count={requested ? sections.requestedCount : sections.otherCount}
                         colSpan={columns.length}
                       />
@@ -1557,10 +1564,13 @@ function WorksheetLinesTable({
 
 function WorksheetSectionRow({
   requested,
+  canAdd,
   count,
   colSpan,
 }: {
   requested: boolean;
+  /** Supply Planning can still approve more models. Off on read-only sheets. */
+  canAdd: boolean;
   count: number;
   colSpan: number;
 }) {
@@ -1573,14 +1583,19 @@ function WorksheetSectionRow({
       >
         {/* The sheet scrolls sideways on small screens; the heading stays in view. */}
         <span className="sticky left-2">
-          {requested ? "Requested" : "Other models"} ({count.toLocaleString()})
-          {requested ? null : (
+          {sectionTitle(requested, canAdd)} ({count.toLocaleString()})
+          {requested || !canAdd ? null : (
             <span className="ml-2 font-normal">Enter an approved qty to add one to this order.</span>
           )}
         </span>
       </th>
     </TableRow>
   );
+}
+
+function sectionTitle(requested: boolean, canAdd: boolean): string {
+  if (requested) return "Requested";
+  return canAdd ? "Other models" : "Added by Supply Planning";
 }
 
 function bodyCellClass(meta: DataTableColumnMeta | undefined): string {

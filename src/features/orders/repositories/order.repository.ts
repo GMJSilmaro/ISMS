@@ -235,6 +235,54 @@ export const orderRepository = {
     });
   },
 
+  /** Order lines and the saved creation snapshot, for adding new lines to that snapshot. */
+  findCreationSnapshotSource(tenantId: string, id: string) {
+    return prisma.branchOrder.findFirst({
+      where: { id, tenantId },
+      select: {
+        id: true,
+        branchId: true,
+        orderType: true,
+        status: true,
+        source: true,
+        creationSnapshot: { select: { snapshot: true, updatedAt: true } },
+        details: { select: { modelId: true } },
+      },
+    });
+  },
+
+  /** Saved creation snapshot JSON, or null when the order has none. Tenant-checked. */
+  async findCreationSnapshot(tenantId: string, orderId: string): Promise<unknown> {
+    const row = await prisma.branchOrderCreationSnapshot.findFirst({
+      where: { orderId, order: { tenantId } },
+      select: { snapshot: true },
+    });
+    return row?.snapshot ?? null;
+  },
+
+  /**
+   * Writes the snapshot only if nobody saved one since it was read: `expectedUpdatedAt` null
+   * means no row existed. Returns false when another save got there first.
+   */
+  async saveCreationSnapshot(
+    orderId: string,
+    expectedUpdatedAt: Date | null,
+    snapshot: Prisma.InputJsonValue,
+  ): Promise<boolean> {
+    if (expectedUpdatedAt === null) {
+      const created = await prisma.branchOrderCreationSnapshot.createMany({
+        data: [{ orderId, snapshot }],
+        skipDuplicates: true,
+      });
+      return created.count === 1;
+    }
+    const updated = await prisma.branchOrderCreationSnapshot.updateMany({
+      where: { orderId, updatedAt: expectedUpdatedAt },
+      data: { snapshot },
+    });
+    return updated.count === 1;
+  },
+
   /** History page load: same branch scope as the order list, priced like history rows. */
   findScopedById(
     tenantId: string,

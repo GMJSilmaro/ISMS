@@ -2367,11 +2367,26 @@ model BranchOrder {
   deliveries               BranchDelivery[]
   aiReplenishmentProposals AiReplenishmentProposal[]
   attachmentRecords        BranchOrderAttachment[]
+  creationSnapshot         BranchOrderCreationSnapshot?
 
   @@unique([tenantId, orderNumber])
   @@index([tenantId, branchId, status])
   @@index([tenantId, processedAt])
   @@map("branch_orders")
+}
+
+/// Stock, sales, price, suggestion and quota figures of each order line as they were when the
+/// line joined the order (create, submit, edit, Supply Planning add). Read-only copy for the
+/// Order History review layout; see `order-creation-snapshot.ts`. Kept off `branch_orders` so
+/// list queries do not load it. Orders saved before it existed have no row.
+model BranchOrderCreationSnapshot {
+  orderId   String   @id @map("order_id")
+  snapshot  Json
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  order BranchOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@map("branch_order_creation_snapshots")
 }
 
 /// File the requestor attached to an order. The file itself is in object storage.
