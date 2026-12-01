@@ -1,6 +1,7 @@
 import { returnHistoryStatusRef } from "@/features/sales/constants/return-history-status";
 import { TO_FOLLOW_SERIAL_LABEL } from "@/features/sales/constants/to-follow-serial";
 import { isSaleReserved, toDateInputValue } from "@/features/sales/services/sale-encode";
+import { modelOptionLabel } from "@/features/sales/utils/model-option-label";
 import {
   replacementPairFromSerials,
   type ReplacementPairLabels,
@@ -58,6 +59,9 @@ export interface SaleDetailsSource {
     actionType?: "return" | "replacement" | null;
     stockStatusCode?: "STK" | "DEF" | null;
     atrOdrfPdfPath?: string | null;
+    /** Replacement model picked in Process Return (branch sales only). */
+    serviceModelId?: string | null;
+    serviceModel?: { skuCode: string; name: string } | null;
     documentType: { name: string } | null;
   } | null;
   /** Original and new serials: SalesReplacement rows on branch sales, the SC request on SC copies. */
@@ -145,6 +149,10 @@ export async function toSaleDetailsPayload(tenantId: string, sale: SaleDetailsSo
           stockStatusCode: request.stockStatusCode ?? "STK",
           hasAtrOdrfPdf: Boolean(request.atrOdrfPdfPath),
           documentTypeName: request.documentType?.name ?? null,
+          replacementModelId: request.serviceModelId ?? null,
+          replacementModelLabel: request.serviceModel
+            ? modelOptionLabel(request.serviceModel)
+            : null,
         }
       : null,
     replacements: replacementPairs(sale),

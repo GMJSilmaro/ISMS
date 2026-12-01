@@ -128,6 +128,7 @@ import {
   returnsRejectPermissions,
 } from "@/features/returns/constants/returns-permissions";
 import { capturesDeliveryReceipt } from "@/features/sales/utils/delivery-method";
+import { modelOptionLabel } from "@/features/sales/utils/model-option-label";
 import { saleHasOfficialSoldLine } from "@/features/sales/utils/sale-header-edit";
 import { isSaleTransactionNo } from "@/features/sales/utils/sale-transaction-no";
 import { resolveSaleTransactionDate } from "@/features/sales/utils/transaction-date";
@@ -1167,6 +1168,19 @@ export async function requestReturnAction(
     }
   }
 
+  // The model picked for the replacement unit; the Replace Stock dialog preselects it.
+  const replacementModelId =
+    data.actionType === "replacement" ? data.serviceModelId?.trim() || null : null;
+  if (replacementModelId) {
+    const replacementModel = await prisma.productModel.findFirst({
+      where: { id: replacementModelId, tenantId: session.user.tenantId, status: "active" },
+      select: { id: true },
+    });
+    if (!replacementModel) {
+      return { error: "Replacement model not found or inactive" as const };
+    }
+  }
+
   const problems = await prisma.problemDescription.findMany({
     where: {
       tenantId: session.user.tenantId,
@@ -1255,6 +1269,7 @@ export async function requestReturnAction(
         actionType: data.actionType,
         stockStatusCode: data.stockStatusCode,
         documentTypeId: documentType.id,
+        serviceModelId: replacementModelId,
         problemDescriptionId,
         problemDescriptionText,
         requestNotes: problemDescriptionText,
@@ -2429,10 +2444,7 @@ export async function listReplacementLookupsAction(branchId: string, modelId?: s
   );
 
   return {
-    models: models.map((m) => ({
-      id: m.id,
-      name: m.skuCode ? `${m.skuCode} · ${m.name}` : m.name,
-    })),
+    models: models.map((m) => ({ id: m.id, name: modelOptionLabel(m) })),
     serials: serialRows.map((r) => ({
       id: r.serialNumber.id,
       serialNo: r.serialNumber.serialNo,

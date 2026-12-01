@@ -410,6 +410,8 @@ export const salesRepository = {
             actionType: true,
             stockStatusCode: true,
             atrOdrfPdfPath: true,
+            serviceModelId: true,
+            serviceModel: { select: { skuCode: true, name: true } },
             documentType: { select: { name: true } },
           },
         },

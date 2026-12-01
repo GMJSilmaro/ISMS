@@ -83,6 +83,9 @@ export interface SaleDetailsPayload {
     stockStatusCode: "STK" | "DEF";
     hasAtrOdrfPdf: boolean;
     documentTypeName: string | null;
+    /** Model picked in Process Return; the Replace Stock dialog preselects it. */
+    replacementModelId: string | null;
+    replacementModelLabel: string | null;
   } | null;
   returnStatusCode: SaleStatusCodeRef | null;
   createdByName: string | null;
