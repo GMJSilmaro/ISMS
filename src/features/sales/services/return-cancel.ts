@@ -13,7 +13,9 @@ import {
 import {
   loadReturnReserveCodeIds,
   restoreSerialAfterReturnReject,
+  returnReserveFromLabel,
 } from "@/features/sales/services/return-unit-hold";
+import { returnCancelledHistoryDetails } from "@/features/serial-activity/lib/serial-history-log";
 import {
   scServiceReturnService,
   type ScSpecialOrderCancel,
@@ -123,7 +125,6 @@ export async function cancelBranchReturn(
   const fromStatus = row.status;
   const reserveCodes = await loadReturnReserveCodeIds(actor.tenantId);
   const now = new Date();
-  const actionLabel = row.actionType === "replacement" ? "Replacement" : "Return";
 
   const restored = await prisma.$transaction(async (tx) => {
     const claimed = await tx.branchReturnRequest.updateMany({
@@ -145,14 +146,22 @@ export async function cancelBranchReturn(
           holdCode: "RSV",
         })
       : null;
-    if (unit) {
+    // Every cancel with a serial is logged; the status is the one put back, if the unit was held.
+    const serialNumberId = unit?.serialNumberId ?? row.saleDetail?.serialNumberId ?? null;
+    if (serialNumberId) {
+      const isReplacement = row.actionType === "replacement";
       await tx.serialNumberHistory.create({
         data: {
           tenantId: actor.tenantId,
-          serialNumberId: unit.serialNumberId,
-          txnType: row.actionType === "replacement" ? "replacement" : "return",
-          details: `${actionLabel} cancelled on ${row.sale.transactionNo}: ${reason} (request ${row.id})`,
-          status: unit.restoredCode,
+          serialNumberId,
+          txnType: isReplacement ? "replacement" : "return",
+          details: returnCancelledHistoryDetails({
+            label: isReplacement ? "Replacement" : "Return",
+            transactionNo: row.sale.transactionNo,
+            reason,
+            returnRequestId: row.id,
+          }),
+          status: returnReserveFromLabel(unit?.restoredCode),
           createdById: actor.userId,
         },
       });

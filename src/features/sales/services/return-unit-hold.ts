@@ -23,6 +23,11 @@ const PRIOR_STATUS_LABEL: Record<ReturnReserveFromCode, string> = {
   RSV: "Reserved",
 };
 
+/** Readable name of the status a reject or cancel put back (Sold, Official Sold, Reserved). */
+export function returnReserveFromLabel(code: string | null | undefined): string | null {
+  return code && isReturnReserveFromCode(code) ? PRIOR_STATUS_LABEL[code] : null;
+}
+
 function isReturnReserveFromCode(code: string): code is ReturnReserveFromCode {
   return (RETURN_RESERVE_FROM_CODES as readonly string[]).includes(code);
 }

@@ -17,6 +17,7 @@ jest.mock("@/features/inventory-approvals/services/return-approvals", () => ({
   recordReturnCancelled: jest.fn(),
 }));
 jest.mock("@/features/sales/services/return-unit-hold", () => ({
+  ...jest.requireActual("@/features/sales/services/return-unit-hold"),
   loadReturnReserveCodeIds: jest.fn(),
   restoreSerialAfterReturnReject: jest.fn(),
 }));
@@ -86,7 +87,14 @@ describe("cancelBranchReturn", () => {
       holdCode: "RSV",
     });
     expect(tx.serialNumberHistory.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({ serialNumberId: "sn1", txnType: "replacement", status: "OFS" }),
+      data: {
+        tenantId: "t1",
+        serialNumberId: "sn1",
+        txnType: "replacement",
+        details: "Replacement cancelled on TXN-1: Wrong unit (request rr1)",
+        status: "Official Sold",
+        createdById: "u1",
+      },
     });
     expect(recordReturnCancelled).toHaveBeenCalledWith(
       tx,
@@ -119,13 +127,29 @@ describe("cancelBranchReturn", () => {
     });
   });
 
-  it("writes no history when the request never held a unit", async () => {
-    findRequest.mockResolvedValue(request());
+  it("still logs the cancel on the serial when the request never held the unit", async () => {
+    findRequest.mockResolvedValue(request({ actionType: "return" }));
     jest.mocked(restoreSerialAfterReturnReject).mockResolvedValue(null);
 
     const result = await cancelBranchReturn(actor, { returnRequestId: "rr1", reason: "Duplicate" });
 
     expect(result).toEqual({ path: "branch", restoredCode: null });
+    expect(tx.serialNumberHistory.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        serialNumberId: "sn1",
+        txnType: "return",
+        details: "Return cancelled on TXN-1: Duplicate (request rr1)",
+        status: null,
+      }),
+    });
+  });
+
+  it("logs nothing for a TO-FOLLOW line with no serial", async () => {
+    findRequest.mockResolvedValue(request({ saleDetail: { serialNumberId: null } }));
+    jest.mocked(restoreSerialAfterReturnReject).mockResolvedValue(null);
+
+    await cancelBranchReturn(actor, { returnRequestId: "rr1", reason: "Duplicate" });
+
     expect(tx.serialNumberHistory.create).not.toHaveBeenCalled();
   });
 

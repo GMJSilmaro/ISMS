@@ -58,6 +58,7 @@ import {
   DELIVERY_RETURN_HISTORY_PREFIX,
   documentReferenceFromHistoryDetails,
   historyActivityForTxn,
+  historyTypeLabel,
   historyTxnTypesForActivity,
   returnRequestIdFromHistoryDetails,
 } from "@/features/serial-activity/lib/serial-history-log";
@@ -1938,6 +1939,7 @@ async function historyLedgerSource(
       const activity = historyActivityForTxn(row.txnType);
       if (!serial || !activity) return [];
       const details = row.details?.trim() || null;
+      const typeLabel = historyTypeLabel(row.txnType, details);
       const reference = documentReferenceFromHistoryDetails(details);
       const requestId = returnRequestIdFromHistoryDetails(details);
       const defect =
@@ -1978,7 +1980,7 @@ async function historyLedgerSource(
         {
           id: `history:${row.id}`,
           type: activity.type,
-          ...(activity.typeLabel ? { typeLabel: activity.typeLabel } : {}),
+          ...(typeLabel ? { typeLabel } : {}),
           timestamp: row.createdAt,
           serialNo: serial.serialNo,
           modelLabel: serial.modelLabel,

@@ -14,6 +14,7 @@ import {
   lockSerialNumbers,
 } from "@/features/inventory/services/serial-placement";
 import { reasonStatusService } from "@/features/reason-status/services/reason-status.service";
+import { returnCancelledHistoryDetails } from "@/features/serial-activity/lib/serial-history-log";
 import { replacementContextRecord } from "@/features/serial-activity/lib/transaction-snapshot";
 import {
   isReplacementDocumentTypeName,
@@ -35,6 +36,7 @@ import { TO_FOLLOW_SERIAL_LABEL } from "@/features/sales/constants/to-follow-ser
 import { generateAndStoreAtrOdrfPdf } from "@/features/sales/services/atr-odrf-pdf";
 import type { ProcessReturnPayload } from "@/features/sales/services/process-return-input";
 import { nextReplacementNo } from "@/features/sales/services/replacement-no";
+import { returnReserveFromLabel } from "@/features/sales/services/return-unit-hold";
 import {
   claimSaleCurrentReturnRequest,
   SALE_RETURN_IN_PROGRESS,
@@ -1713,8 +1715,16 @@ export const scServiceReturnService = {
           tenantId: actor.tenantId,
           serialNumberId: line.serialNumberId,
           txnType: actionOf(request) === "replacement" ? "replacement" : "return",
-          details: `Service request cancelled on ${request.sale.transactionNo}: ${reason}${request.sale.sourceBranchSale ? ` · back to ${request.sale.sourceBranchSale.branch.name}` : ""} (request ${request.id})`,
-          status: codes.priorCode,
+          details: returnCancelledHistoryDetails({
+            label: actionOf(request) === "replacement" ? "Service replacement" : "Service return",
+            transactionNo: request.sale.transactionNo,
+            reason,
+            returnRequestId: request.id,
+            note: request.sale.sourceBranchSale
+              ? `back to ${request.sale.sourceBranchSale.branch.name}`
+              : `back at ${scLabel(request.sale.serviceCenter)}`,
+          }),
+          status: returnReserveFromLabel(codes.priorCode),
           createdById: actor.userId,
           ...(context ? { context } : {}),
         },

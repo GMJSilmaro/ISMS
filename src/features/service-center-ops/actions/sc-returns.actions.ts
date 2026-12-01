@@ -25,6 +25,7 @@ import {
   cancelReturnInputSchema,
   cancelSuccessMessage,
 } from "@/features/sales/services/return-cancel";
+import { returnCancelledHistoryDetails } from "@/features/serial-activity/lib/serial-history-log";
 import { scSalesRepository } from "@/features/service-center-ops/repositories/sc-sales.repository";
 import { scServiceReturnService } from "@/features/service-center-ops/services/sc-service-return.service";
 import { resolveScIdsForUser } from "@/features/service-center-ops/services/sc-scope";
@@ -234,6 +235,7 @@ export async function cancelScReturnAction(input: unknown) {
       id: true,
       status: true,
       saleId: true,
+      actionType: true,
       documentTypeId: true,
       sale: { select: saleSerialsSelect },
     },
@@ -278,6 +280,28 @@ export async function cancelScReturnAction(input: unknown) {
         where: { id: row.saleId },
         data: { atrStatus: "open" },
       });
+      // The unit's status never changed for these requests, so the log row carries none.
+      const isReplacement = row.actionType === "replacement";
+      const serialIds = [
+        ...new Set(row.sale.details.flatMap((detail) => (detail.serialNumberId ? [detail.serialNumberId] : []))),
+      ];
+      if (serialIds.length > 0) {
+        await tx.serialNumberHistory.createMany({
+          data: serialIds.map((serialNumberId) => ({
+            tenantId: session.user.tenantId,
+            serialNumberId,
+            txnType: isReplacement ? ("replacement" as const) : ("return" as const),
+            details: returnCancelledHistoryDetails({
+              label: isReplacement ? "Replacement" : "Return",
+              transactionNo: row.sale.transactionNo,
+              reason,
+              returnRequestId: row.id,
+            }),
+            createdById: session.user.id,
+            createdAt: now,
+          })),
+        });
+      }
       // These requests always go through TL, so an approved one was approved at that step.
       await recordReturnCancelled(tx, scReturnApproval(session.user.tenantId, row), {
         step: fromStatus === "pending_cs" ? "CS_EVALUATION" : "TL_APPROVAL",
