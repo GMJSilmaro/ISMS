@@ -180,6 +180,43 @@ describe("new transfer request form", () => {
       }),
     );
   });
+
+  it("submits serials of different models on one request", async () => {
+    listModels.mockResolvedValue({
+      success: true,
+      models: [
+        { id: "model-1", skuCode: "SKU-1", name: "Model One" },
+        { id: "model-2", skuCode: "SKU-2", name: "Model Two" },
+      ],
+    } as Awaited<ReturnType<typeof listTransferModelsAction>>);
+    listSerials.mockImplementation(async (_branchId: string, modelId: string) => ({
+      success: true,
+      serials:
+        modelId === "model-2"
+          ? [{ serialNumberId: "s3", serialNo: "SN-3", inventoryCode: "STK", inventoryStatus: STOCK }]
+          : [{ serialNumberId: "s1", serialNo: "SN-1", inventoryCode: "STK", inventoryStatus: STOCK }],
+    }) as Awaited<ReturnType<typeof listTransferSerialsAction>>);
+    const { onSubmit } = renderCreate();
+
+    await choose("Model for row 1", "SKU-1 — Model One");
+    await choose("Serial for row 1", /SN-1/);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Add serial" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "Add serial" }));
+    await choose("Model for row 2", "SKU-2 — Model Two");
+    await choose("Serial for row 2", /SN-3/);
+    expect(listSerials).toHaveBeenCalledWith("branch-a", "model-2");
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "Submit" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "Submit" }));
+    await act(async () => {
+      fireEvent.click(await screen.findByRole("button", { name: "Yes" }));
+    });
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ serialNumberIds: ["s1", "s3"], quantity: 2 }),
+    );
+  });
 });
 
 describe("transfer page", () => {

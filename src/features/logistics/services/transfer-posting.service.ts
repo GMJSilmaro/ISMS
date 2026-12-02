@@ -99,7 +99,8 @@ export interface TransferDetail {
   drNo: string | null;
   fromBranch: { id: string; name: string };
   toBranch: { id: string; name: string };
-  model: { id: string; skuCode: string; name: string } | null;
+  /** Distinct models on the lines, in line order. A transfer can carry several models. */
+  models: { id: string; skuCode: string; name: string }[];
   lines: {
     serialNumberId: string;
     serialNo: string;
@@ -810,7 +811,9 @@ export const transferPostingService = {
       take: 40,
       select: { id: true, action: true, createdAt: true, user: { select: { name: true } } },
     });
-    const firstModel = transfer.lines[0]?.serialNumber.model ?? null;
+    const models = [
+      ...new Map(transfer.lines.map((line) => [line.serialNumber.model.id, line.serialNumber.model])).values(),
+    ];
     return {
       id: transfer.id,
       transferNo: transfer.transferNo,
@@ -822,7 +825,7 @@ export const transferPostingService = {
       drNo: transfer.drNo,
       fromBranch: transfer.fromBranch,
       toBranch: transfer.toBranch,
-      model: firstModel,
+      models,
       lines: transfer.lines.map((line) => {
         const row = inventoryBySerial.get(line.serialNumberId);
         return {
@@ -865,7 +868,6 @@ export const transferPostingService = {
     input: {
       fromBranchId: string;
       toBranchId: string;
-      modelId: string;
       quantity: number;
       serialNumberIds: string[];
       lineRemarks?: TransferLineRemarks;
@@ -879,7 +881,6 @@ export const transferPostingService = {
     const plan = planTransferCreate({
       fromBranchId: input.fromBranchId,
       toBranchId: input.toBranchId,
-      modelId: input.modelId,
       quantity: input.quantity,
       serials,
     });

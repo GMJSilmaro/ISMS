@@ -134,7 +134,6 @@ function requestTransfer() {
   return transferPostingService.create(actor, {
     fromBranchId: "b1",
     toBranchId: "b2",
-    modelId: "m1",
     quantity: 2,
     serialNumberIds: ["s1", "s2"],
     lineRemarks: { s1: "For display" },

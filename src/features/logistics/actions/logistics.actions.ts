@@ -138,7 +138,6 @@ const deliverySchema = z.object({ branchId: z.string().min(1) });
 const transferSchema = z.object({
   fromBranchId: z.string().min(1),
   toBranchId: z.string().min(1),
-  modelId: z.string().min(1),
   quantity: z.number().int().positive(),
   serialNumberIds: z.array(z.string().min(1)).min(1),
   lineRemarks: transferLineRemarksSchema,
@@ -492,7 +491,7 @@ export async function listTransferSerialsAction(branchId: string, modelId: strin
 export async function createTransferAction(input: unknown) {
   const session = await requireAnyPermission([...TRANSFER_PAGE_CREATE_PERMISSIONS]);
   const parsed = transferSchema.safeParse(input);
-  if (!parsed.success) return { error: "Choose branches, a model, and the serials to transfer" };
+  if (!parsed.success) return { error: "Choose branches and the serials to transfer" };
   try {
     const row = await transferPostingService.create(postingActor(session), parsed.data);
     revalidateTransfer(row.id);
