@@ -10,6 +10,7 @@ import {
   approveScPulloutAction,
   approveScPulloutLineAction,
   cancelScPulloutAction,
+  checkInTransitScPulloutsSapAction,
   checkScPulloutSapAction,
   createScPulloutAction,
   deleteScPulloutLineAction,
@@ -62,6 +63,7 @@ const SC_PULLOUT_SOURCE: PulloutSource = {
     updateList: (pulloutId, input) => updateScPulloutListAction(pulloutId, input),
     release: (pulloutId) => releaseScPulloutAction(pulloutId),
     checkSap: (pulloutId) => checkScPulloutSapAction(pulloutId),
+    checkSapAll: () => checkInTransitScPulloutsSapAction(),
     cancel: (pulloutId) => cancelScPulloutAction(pulloutId),
   },
 };

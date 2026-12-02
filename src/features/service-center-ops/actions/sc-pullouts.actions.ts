@@ -28,7 +28,10 @@ import {
   type ScPulloutListSort,
 } from "@/features/service-center-ops/repositories/sc-ops.repository";
 import { scPulloutPostingService } from "@/features/service-center-ops/services/sc-pullout-posting.service";
-import { checkScPulloutInSap } from "@/features/service-center-ops/services/sc-pullout-sap-check.service";
+import {
+  checkInTransitScPulloutsInSap,
+  checkScPulloutInSap,
+} from "@/features/service-center-ops/services/sc-pullout-sap-check.service";
 import { resolveScIdsForUser } from "@/features/service-center-ops/services/sc-scope";
 import { parseTablePageSize } from "@/components/data-table/table-page-size";
 import { requireAnyPermission, requirePermission } from "@/lib/auth/permissions";
@@ -296,6 +299,19 @@ export async function checkScPulloutSapAction(id: string) {
     const result = await checkScPulloutInSap(actor(session), id);
     revalidateScPullout(id);
     if (result.redeliveries.length > 0) revalidatePath("/service-centers/deliveries");
+    return { success: true as const, result };
+  } catch (error) {
+    return actionError(error, "Failed to check SAP");
+  }
+}
+
+/** List-level Check SAP: follows every In transit SC pull-out in the person's scope. */
+export async function checkInTransitScPulloutsSapAction() {
+  const session = await requirePermission(SC_LOGISTICS_MANAGE);
+  try {
+    const result = await checkInTransitScPulloutsInSap(actor(session));
+    revalidateScPullout();
+    if (result.redeliveries > 0) revalidatePath("/service-centers/deliveries");
     return { success: true as const, result };
   } catch (error) {
     return actionError(error, "Failed to check SAP");

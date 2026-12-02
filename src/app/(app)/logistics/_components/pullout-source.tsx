@@ -7,6 +7,7 @@ import {
   approvePulloutLineAction,
   approvePulloutTlAction,
   cancelPulloutAction,
+  checkInTransitPulloutsSapAction,
   checkPulloutSapAction,
   createPulloutAction,
   deletePulloutLineAction,
@@ -84,6 +85,8 @@ export interface PulloutSource {
     release: (pulloutId: string) => Promise<ActionResult>;
     /** Null where the pull-out ends at Send with no SAP follow-up. */
     checkSap: ((pulloutId: string) => ReturnType<typeof checkPulloutSapAction>) | null;
+    /** List-level Check SAP on every In transit pull-out in scope. Null with no SAP follow-up. */
+    checkSapAll: (() => ReturnType<typeof checkInTransitPulloutsSapAction>) | null;
     /** After Team Lead approval. When sent: closes linked Returns and cancels linked ITs in SAP. */
     cancel: (pulloutId: string) => ReturnType<typeof cancelPulloutAction>;
   };
@@ -124,6 +127,7 @@ export const BRANCH_PULLOUT_SOURCE: PulloutSource = {
     updateList: (pulloutId, input) => updatePulloutListAction(pulloutId, input),
     release: (pulloutId) => releasePulloutAction(pulloutId),
     checkSap: checkPulloutSapAction,
+    checkSapAll: checkInTransitPulloutsSapAction,
     cancel: cancelPulloutAction,
   },
 };

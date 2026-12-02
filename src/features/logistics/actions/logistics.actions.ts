@@ -47,7 +47,10 @@ import {
   type PulloutChecklistOptions,
 } from "@/features/logistics/services/pullout-checklist-options";
 import { pulloutPostingService } from "@/features/logistics/services/pullout-posting.service";
-import { checkPulloutInSap } from "@/features/logistics/services/pullout-sap-check.service";
+import {
+  checkInTransitPulloutsInSap,
+  checkPulloutInSap,
+} from "@/features/logistics/services/pullout-sap-check.service";
 import { transferPostingService } from "@/features/logistics/services/transfer-posting.service";
 import {
   resolveCreateBranchScope,
@@ -449,9 +452,9 @@ function revalidateTransfer(id: string) {
   revalidatePath("/inventory");
 }
 
-function revalidatePullout(id: string) {
+function revalidatePullout(id?: string) {
   revalidateLogisticsPaths();
-  revalidatePath(`/logistics/pickups/${id}`);
+  if (id) revalidatePath(`/logistics/pickups/${id}`);
   revalidatePath("/operations");
   revalidatePath("/inventory");
 }
@@ -765,6 +768,18 @@ export async function checkPulloutSapAction(id: string) {
     const result = await checkPulloutInSap(postingActor(session), id);
     revalidatePullout(id);
     if (result.redeliveries.length > 0) revalidatePath("/logistics/deliveries");
+    return { success: true as const, result };
+  } catch (error) {
+    return actionError(error, "Failed to check SAP");
+  }
+}
+
+/** List-level Check SAP: follows every In transit pull-out in the person's scope. */
+export async function checkInTransitPulloutsSapAction() {
+  const session = await requireAnyPermission([...PULLOUT_MANAGE_GATES]);
+  try {
+    const result = await checkInTransitPulloutsInSap(postingActor(session));
+    revalidatePullout();
     return { success: true as const, result };
   } catch (error) {
     return actionError(error, "Failed to check SAP");
