@@ -53,10 +53,12 @@ export async function captureOrderCreationSnapshot(
       );
       if (saved) return;
     }
+    // Constant format strings: an id with "%" must not be read as a format directive.
     console.error(
-      `[orders] creation snapshot not saved for order ${orderId}: another save kept winning`,
+      "[orders] creation snapshot not saved for order %s: another save kept winning",
+      orderId,
     );
   } catch (error) {
-    console.error(`[orders] creation snapshot failed for order ${orderId}`, error);
+    console.error("[orders] creation snapshot failed for order %s", orderId, error);
   }
 }

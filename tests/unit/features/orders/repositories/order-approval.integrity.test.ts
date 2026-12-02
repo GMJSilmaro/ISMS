@@ -85,7 +85,7 @@ describe("order line and final approval persistence", () => {
     tx.branchOrder.updateMany.mockResolvedValue({ count: 1 });
     tx.branchOrderDetail.findMany.mockResolvedValue([{ id: "detail-1", modelId: "model-1" }]);
     tx.branchOrderDetail.update.mockResolvedValue({});
-    tx.branchOrder.findUniqueOrThrow.mockResolvedValue({ id: "order-1", status: "pending_sp" });
+    tx.branchOrder.update.mockResolvedValue({ id: "order-1", status: "pending_sp" });
 
     const updated = await orderRepository.updateLines("tenant-1", "order-1", {
       orderType: "auto_replenish",
@@ -98,7 +98,11 @@ describe("order line and final approval persistence", () => {
       data: { updatedAt: expect.any(Date) },
     });
     expect(tx.branchOrderApprovalLevel.deleteMany).not.toHaveBeenCalled();
-    expect(tx.branchOrder.update).not.toHaveBeenCalled();
+    // Only the (re)classification is written; status and approval fields stay as they were.
+    expect(tx.branchOrder.update).toHaveBeenCalledTimes(1);
+    const [{ where, data }] = tx.branchOrder.update.mock.calls[0];
+    expect(where).toEqual({ id: "order-1", tenantId: "tenant-1" });
+    expect(data).toEqual({ orderType: "auto_replenish" });
     expect(updated).toEqual({ id: "order-1", status: "pending_sp" });
   });
 
