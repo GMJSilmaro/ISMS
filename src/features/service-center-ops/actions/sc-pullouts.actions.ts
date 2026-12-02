@@ -4,9 +4,10 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import type { LogisticsKpis } from "@/features/logistics/actions/logistics.actions";
-import { parseManilaDateTime, parseScheduleDate } from "@/features/logistics/lib/shipment";
 import {
-  optionalFormDate,
+  parsePulloutDeliveryForm,
+  PULLOUT_DELIVERY_DATE_ERROR,
+  pulloutDeliverySchema,
   pulloutLineSchema,
   pulloutListSchema,
 } from "@/features/logistics/schemas/pullout.schema";
@@ -254,18 +255,12 @@ export async function updateScPulloutListAction(id: string, input: unknown): Pro
   const session = await requirePermission(SC_LOGISTICS_MANAGE);
   const parsed = pulloutListSchema.safeParse(input);
   if (!parsed.success) return { error: "Choose the serials on this list" };
-  const scheduledAt = optionalFormDate(parsed.data.scheduledAt, parseManilaDateTime);
-  const actualScheduledDate = optionalFormDate(parsed.data.actualPulloutDate, parseScheduleDate);
-  if (scheduledAt === "invalid" || actualScheduledDate === "invalid") {
-    return { error: "Enter a valid schedule and actual pull-out date" };
-  }
+  const delivery = parsePulloutDeliveryForm(parsed.data);
+  if (!delivery) return { error: PULLOUT_DELIVERY_DATE_ERROR };
   try {
     await scPulloutPostingService.updateList(actor(session), {
       pulloutId: id,
-      waybillNo: parsed.data.waybillNo,
-      courierName: parsed.data.courierName,
-      scheduledAt,
-      actualScheduledDate,
+      ...delivery,
       notes: parsed.data.notes,
       serialNumberIds: parsed.data.serialNumberIds,
       addedLines: parsed.data.addedLines,
@@ -274,6 +269,22 @@ export async function updateScPulloutListAction(id: string, input: unknown): Pro
     return { success: true as const };
   } catch (error) {
     return actionError(error, "Failed to save the pull-out list");
+  }
+}
+
+/** In-transit pull-outs: saves only the waybill, courier, schedule and actual date. */
+export async function updateScPulloutDeliveryAction(id: string, input: unknown): Promise<ActionResult> {
+  const session = await requirePermission(SC_LOGISTICS_MANAGE);
+  const parsed = pulloutDeliverySchema.safeParse(input);
+  if (!parsed.success) return { error: "Check the delivery details" };
+  const delivery = parsePulloutDeliveryForm(parsed.data);
+  if (!delivery) return { error: PULLOUT_DELIVERY_DATE_ERROR };
+  try {
+    await scPulloutPostingService.updateDelivery(actor(session), { pulloutId: id, ...delivery });
+    revalidateScPullout(id);
+    return { success: true as const };
+  } catch (error) {
+    return actionError(error, "Failed to save the delivery details");
   }
 }
 

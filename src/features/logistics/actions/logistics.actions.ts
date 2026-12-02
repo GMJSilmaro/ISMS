@@ -70,10 +70,11 @@ import {
   resolveLogisticsBranchScope,
   transferListWhere,
 } from "@/features/logistics/lib/transfer-visibility";
-import { parseManilaDateTime, parseScheduleDate } from "@/features/logistics/lib/shipment";
 import {
-  optionalFormDate,
+  parsePulloutDeliveryForm,
   PULLOUT_CREATE_INPUT_ERROR,
+  PULLOUT_DELIVERY_DATE_ERROR,
+  pulloutDeliverySchema,
   pulloutListSchema,
   pulloutSchema,
 } from "@/features/logistics/schemas/pullout.schema";
@@ -737,18 +738,12 @@ export async function updatePulloutListAction(id: string, input: unknown) {
   const session = await requireAnyPermission([...PULLOUT_MANAGE_GATES]);
   const parsed = pulloutListSchema.safeParse(input);
   if (!parsed.success) return { error: "Choose the serials on this list" };
-  const scheduledAt = optionalFormDate(parsed.data.scheduledAt, parseManilaDateTime);
-  const actualScheduledDate = optionalFormDate(parsed.data.actualPulloutDate, parseScheduleDate);
-  if (scheduledAt === "invalid" || actualScheduledDate === "invalid") {
-    return { error: "Enter a valid schedule and actual pull-out date" };
-  }
+  const delivery = parsePulloutDeliveryForm(parsed.data);
+  if (!delivery) return { error: PULLOUT_DELIVERY_DATE_ERROR };
   try {
     await pulloutPostingService.updateList(postingActor(session), {
       pulloutId: id,
-      waybillNo: parsed.data.waybillNo,
-      courierName: parsed.data.courierName,
-      scheduledAt,
-      actualScheduledDate,
+      ...delivery,
       notes: parsed.data.notes,
       serialNumberIds: parsed.data.serialNumberIds,
       addedLines: parsed.data.addedLines,
@@ -757,6 +752,22 @@ export async function updatePulloutListAction(id: string, input: unknown) {
     return { success: true as const };
   } catch (error) {
     return actionError(error, "Failed to save the pull-out list");
+  }
+}
+
+/** In-transit pull-outs: saves only the waybill, courier, schedule and actual date. */
+export async function updatePulloutDeliveryAction(id: string, input: unknown) {
+  const session = await requireAnyPermission([...PULLOUT_MANAGE_GATES]);
+  const parsed = pulloutDeliverySchema.safeParse(input);
+  if (!parsed.success) return { error: "Check the delivery details" };
+  const delivery = parsePulloutDeliveryForm(parsed.data);
+  if (!delivery) return { error: PULLOUT_DELIVERY_DATE_ERROR };
+  try {
+    await pulloutPostingService.updateDelivery(postingActor(session), { pulloutId: id, ...delivery });
+    revalidatePullout(id);
+    return { success: true as const };
+  } catch (error) {
+    return actionError(error, "Failed to save the delivery details");
   }
 }
 
