@@ -7,7 +7,7 @@ import { TransferForm } from "@/app/(app)/logistics/_components/transfer-form";
 import { TransferRequestDialog } from "@/app/(app)/logistics/_components/transfer-request-dialog";
 import {
   getTransferDetailAction,
-  listBranchesForLogisticsAction,
+  listTransferBranchesAction,
   listTransferModelsAction,
   listTransferSerialsAction,
   uploadTransferAttachmentAction,
@@ -26,7 +26,7 @@ jest.mock("@/features/logistics/actions/logistics.actions", () => ({
   approveTransferAction: jest.fn(),
   executeTransferAction: jest.fn(),
   getTransferDetailAction: jest.fn(),
-  listBranchesForLogisticsAction: jest.fn(),
+  listTransferBranchesAction: jest.fn(),
   listTransferModelsAction: jest.fn(),
   listTransferSerialsAction: jest.fn(),
   receiveTransferAction: jest.fn(),
@@ -35,7 +35,7 @@ jest.mock("@/features/logistics/actions/logistics.actions", () => ({
   uploadTransferAttachmentAction: jest.fn(),
 }));
 
-const listBranches = jest.mocked(listBranchesForLogisticsAction);
+const listBranches = jest.mocked(listTransferBranchesAction);
 const listModels = jest.mocked(listTransferModelsAction);
 const listSerials = jest.mocked(listTransferSerialsAction);
 const getDetail = jest.mocked(getTransferDetailAction);
@@ -82,6 +82,7 @@ function detail(overrides: Partial<TransferDetail> = {}): TransferDetail {
     drNo: null,
     fromBranch: { id: "branch-a", name: "Branch A" },
     toBranch: { id: "branch-b", name: "Branch B" },
+    models: [{ id: "model-1", skuCode: "SKU-1", name: "Model One" }],
     lines: [
       {
         serialNumberId: "s1",
@@ -123,9 +124,10 @@ beforeAll(() => {
 beforeEach(() => {
   listBranches.mockReset();
   listBranches.mockResolvedValue([
-    { id: "branch-a", name: "Branch A", dealerId: "dealer-1" },
-    { id: "branch-b", name: "Branch B", dealerId: "dealer-1" },
-  ] as Awaited<ReturnType<typeof listBranchesForLogisticsAction>>);
+    { id: "branch-a", name: "Branch A", dealerId: "dealer-1", releasable: true },
+    { id: "branch-b", name: "Branch B", dealerId: "dealer-1", releasable: true },
+    { id: "branch-c", name: "Branch C", dealerId: "dealer-1", releasable: false },
+  ] as Awaited<ReturnType<typeof listTransferBranchesAction>>);
   listModels.mockReset();
   listModels.mockResolvedValue({
     success: true,
@@ -150,6 +152,16 @@ describe("new transfer request form", () => {
       .getAllByRole("columnheader")
       .map((cell) => cell.textContent);
     expect(headers).toEqual(["#", "", "Model", "Serial number", "Status", "Remarks", "Action"]);
+  });
+
+  it("lists every branch under Branch Receive but only AOR branches under Branch Release", async () => {
+    renderCreate();
+    await choose("Branch Receive", "Branch C");
+    expect(screen.getByRole("combobox", { name: "Branch Receive" })).toHaveTextContent("Branch C");
+
+    fireEvent.click(screen.getByRole("combobox", { name: "Branch Release" }));
+    expect(await screen.findByRole("option", { name: "Branch A" })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: "Branch C" })).not.toBeInTheDocument();
   });
 
   it("takes remarks per serial instead of one remark for the whole request", async () => {

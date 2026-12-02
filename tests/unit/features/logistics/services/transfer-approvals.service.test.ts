@@ -362,10 +362,10 @@ describe("serial status through the transfer", () => {
     expect(claim).toHaveBeenCalled();
   });
 
-  it("checks both branches against the requester's area of responsibility", async () => {
+  it("checks only the releasing branch against the requester's area of responsibility", async () => {
     await requestTransfer();
 
-    expect(authorizeCreateBranches).toHaveBeenCalledWith(actor, ["b1", "b2"]);
+    expect(authorizeCreateBranches).toHaveBeenCalledWith(actor, ["b1"]);
   });
 
   it("moves reserved units in transit to the receiving branch on approval", async () => {

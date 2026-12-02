@@ -834,6 +834,26 @@ export async function listBranchesForLogisticsAction() {
   });
 }
 
+/**
+ * Branches for the transfer create form: every branch, flagged `releasable` when it is in the
+ * person's area of responsibility. Releasing stays AOR-scoped; any branch may receive (client, 2026-12-02).
+ */
+export async function listTransferBranchesAction() {
+  const session = await requireAnyPermission([...TRANSFER_PAGE_CREATE_PERMISSIONS]);
+  const [scope, branches] = await Promise.all([
+    resolveCreateBranchScope(session.user.tenantId, session.user.id),
+    prisma.branch.findMany({
+      where: { tenantId: session.user.tenantId, deletedAt: null },
+      orderBy: { name: "asc" },
+      select: { id: true, name: true, dealerId: true },
+    }),
+  ]);
+  return branches.map((branch) => ({
+    ...branch,
+    releasable: scope === null || scope.includes(branch.id),
+  }));
+}
+
 export async function listWarehousesForLogisticsAction() {
   const session = await requireAnyPermission([
     ...TRANSFER_PAGE_CREATE_PERMISSIONS,

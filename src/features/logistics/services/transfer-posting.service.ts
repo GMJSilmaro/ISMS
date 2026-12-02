@@ -881,7 +881,8 @@ export const transferPostingService = {
     },
   ) {
     await authorizePosting(actor, "transfer.create", input.fromBranchId);
-    await authorizeCreateBranches(actor, [input.fromBranchId, input.toBranchId]);
+    // Only the releasing branch is AOR-scoped: any branch may receive (client, 2026-12-02).
+    await authorizeCreateBranches(actor, [input.fromBranchId]);
     await assertSameDealerGroup(actor.tenantId, input.fromBranchId, input.toBranchId);
     const serials = await loadAllocatable(actor.tenantId, input.fromBranchId, input.serialNumberIds);
     const plan = planTransferCreate({

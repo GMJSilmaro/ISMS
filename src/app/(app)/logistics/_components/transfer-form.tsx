@@ -19,7 +19,7 @@ import { RecordFieldGrid, RecordReadout, RecordSection, RecordSheet } from "@/co
 import {
   approveTransferAction,
   executeTransferAction,
-  listBranchesForLogisticsAction,
+  listTransferBranchesAction,
   listTransferModelsAction,
   listTransferSerialsAction,
   receiveTransferAction,
@@ -687,7 +687,9 @@ export const TransferForm = forwardRef<TransferFormHandle, TransferFormProps>(
     ref,
   ) {
   const [pending, startTransition] = useTransition();
-  const [branches, setBranches] = useState<{ id: string; name: string; dealerId: string | null }[]>([]);
+  const [branches, setBranches] = useState<
+    { id: string; name: string; dealerId: string | null; releasable: boolean }[]
+  >([]);
   const [rejectRemarks, setRejectRemarks] = useState("");
   const [modelSnapshot, setModelSnapshot] = useState<{ source: string; models: ModelOption[] }>({
     source: "",
@@ -721,10 +723,12 @@ export const TransferForm = forwardRef<TransferFormHandle, TransferFormProps>(
   useEffect(() => {
     if (mode !== "create") return;
     let cancelled = false;
-    void listBranchesForLogisticsAction().then((branchRows) => {
+    void listTransferBranchesAction().then((branchRows) => {
       if (cancelled) return;
       setBranches(branchRows);
-      const preferredFrom = branchRows.find((branch) => inScope(branchScope, branch.id));
+      const preferredFrom = branchRows.find(
+        (branch) => branch.releasable && inScope(branchScope, branch.id),
+      );
       const sameDealer = branchRows.find(
         (branch) =>
           branch.id !== preferredFrom?.id &&
@@ -1067,7 +1071,7 @@ export const TransferForm = forwardRef<TransferFormHandle, TransferFormProps>(
             <SearchableSelect
               id="transfer-from-branch"
               options={branches
-                .filter((branch) => inScope(branchScope, branch.id))
+                .filter((branch) => branch.releasable && inScope(branchScope, branch.id))
                 .map((branch) => ({ id: branch.id, label: branch.name }))}
               value={fromBranchId}
               onChange={(next) => resetDraft(next)}
