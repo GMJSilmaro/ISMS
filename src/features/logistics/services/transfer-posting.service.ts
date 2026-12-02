@@ -28,6 +28,7 @@ import {
 } from "@/features/logistics/lib/transfer-approver";
 import { transferDecisionPrefix } from "@/features/serial-activity/lib/transfer-reference";
 import { resolveLogisticsCapabilities } from "@/features/logistics/constants/logistics-permissions";
+import { TRANSFER_ATTACHMENT_OPEN_CODES } from "@/features/logistics/constants/transfer-attachments";
 import {
   asWorkflowCode,
   TRANSFER_WORKFLOW_CODE,
@@ -66,6 +67,8 @@ import { listUserIdsWithPermission } from "@/lib/auth/permission-holders";
 import { STOCK_COUNT_FREEZE_SESSION_STATUSES } from "@/features/stock-audit/constants/stock-count-workflow";
 import { getUserBranchIds } from "@/lib/aor/scope";
 import { prisma } from "@/lib/database/client";
+import { buildTransferAttachmentPath, getObjectStorage } from "@/lib/storage";
+import { documentAttachmentError } from "@/lib/storage/document-attachment-rules";
 import { Prisma } from "@/lib/database/generated/prisma/client";
 import { logger } from "@/lib/shared/logger";
 
@@ -119,6 +122,7 @@ export interface TransferDetail {
     remarks: string | null;
     requestRemarks: string | null;
   }[];
+  attachments: { id: string; fileName: string }[];
   history: { id: string; action: string; at: string; userName: string | null }[];
 }
 
@@ -766,6 +770,7 @@ export const transferPostingService = {
         fromBranch: { select: { id: true, name: true } },
         toBranch: { select: { id: true, name: true } },
         statusCode: { select: { code: true, name: true, color: true } },
+        attachments: { select: { id: true, fileName: true }, orderBy: { createdAt: "asc" } },
         lines: {
           select: {
             quantity: true,
@@ -854,6 +859,7 @@ export const transferPostingService = {
           requestRemarks: line.requestRemarks,
         };
       }),
+      attachments: transfer.attachments,
       history: history.map((row) => ({
         id: row.id,
         action: row.action,
@@ -983,6 +989,100 @@ export const transferPostingService = {
       toBranchId: input.toBranchId,
     });
     return row;
+  },
+
+  async addAttachment(actor: PostingActor, transferId: string, file: File) {
+    const transfer = await prisma.branchTransfer.findFirst({
+      where: { id: transferId, tenantId: actor.tenantId },
+      select: {
+        transferNo: true,
+        fromBranchId: true,
+        statusCode: { select: { code: true } },
+        _count: { select: { attachments: true } },
+      },
+    });
+    if (!transfer) throw new Error("Transfer not found");
+    await authorizePosting(actor, "transfer.create", transfer.fromBranchId);
+    if (!TRANSFER_ATTACHMENT_OPEN_CODES.includes(transfer.statusCode.code)) {
+      throw new Error("Files can only be attached before the Team Lead decides");
+    }
+    const refused = documentAttachmentError({
+      mimeType: file.type,
+      sizeBytes: file.size,
+      attachedCount: transfer._count.attachments,
+    });
+    if (refused) throw new Error(refused);
+
+    const storagePath = buildTransferAttachmentPath({
+      tenantId: actor.tenantId,
+      transferId,
+      fileId: crypto.randomUUID(),
+      fileName: file.name,
+    });
+    const storage = getObjectStorage();
+    await storage.upload({
+      path: storagePath,
+      body: Buffer.from(await file.arrayBuffer()),
+      contentType: file.type,
+    });
+    try {
+      await prisma.$transaction(async (tx) => {
+        await tx.branchTransferAttachment.create({
+          data: {
+            transferId,
+            fileName: file.name,
+            storagePath,
+            mimeType: file.type,
+            sizeBytes: file.size,
+            uploadedById: actor.userId,
+          },
+        });
+        await tx.auditLog.create({
+          data: {
+            tenantId: actor.tenantId,
+            userId: actor.userId,
+            action: "transfer.attachment_added",
+            entityType: "BranchTransfer",
+            entityId: transferId,
+            metadata: { transferNo: transfer.transferNo, fileName: file.name },
+          },
+        });
+      });
+    } catch (error) {
+      // A file with no row can never be found again, so do not leave it behind.
+      await storage.remove(storagePath).catch(() => undefined);
+      throw postingError(error, "Failed to attach the file");
+    }
+  },
+
+  /** Null when the file does not exist or its transfer is outside this person's branches. */
+  async getAttachment(actor: PostingActor, attachmentId: string) {
+    const attachment = await prisma.branchTransferAttachment.findFirst({
+      where: { id: attachmentId, transfer: { tenantId: actor.tenantId } },
+      select: {
+        fileName: true,
+        storagePath: true,
+        mimeType: true,
+        transfer: {
+          select: { fromBranchId: true, toBranchId: true, statusCode: { select: { code: true } } },
+        },
+      },
+    });
+    if (!attachment) return null;
+    try {
+      await assertTransferVisible(actor, {
+        fromBranchId: attachment.transfer.fromBranchId,
+        toBranchId: attachment.transfer.toBranchId,
+        status: attachment.transfer.statusCode.code,
+      });
+    } catch {
+      return null;
+    }
+    return {
+      fileName: attachment.fileName,
+      storagePath: attachment.storagePath,
+      mimeType: attachment.mimeType,
+    };
   },
 
   async approve(actor: PostingActor, transferId: string) {

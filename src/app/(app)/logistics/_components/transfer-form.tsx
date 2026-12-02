@@ -13,6 +13,7 @@ import {
   CompactModelCell,
   type CompactLineColumn,
 } from "@/components/compact-line-table";
+import { DocumentAttachmentPicker } from "@/components/document-attachment-picker";
 import { RecordFieldGrid, RecordReadout, RecordSection, RecordSheet } from "@/components/record-section";
 
 import {
@@ -24,6 +25,7 @@ import {
   receiveTransferAction,
   rejectTransferAction,
   rejectTransferSerialAction,
+  uploadTransferAttachmentAction,
 } from "@/features/logistics/actions/logistics.actions";
 import type { LogisticsActionCapabilities } from "@/features/logistics/constants/logistics-permissions";
 import {
@@ -103,7 +105,7 @@ interface TransferFormProps {
   detail?: TransferDetail | null;
   onSubmit?: (
     input: TransferCreateInput,
-  ) => Promise<{ error?: string; transferNo?: string }>;
+  ) => Promise<{ error?: string; id?: string; transferNo?: string }>;
   onCreated?: () => void;
   onUpdated?: () => void;
   onCreateStateChange?: (state: TransferCreateState) => void;
@@ -536,6 +538,42 @@ function onTheWayLine(count: number): string {
   return `${count} serials are still on the way.`;
 }
 
+function transferAttachmentHref(attachmentId: string): string {
+  return `/api/logistics/transfer-attachments/${encodeURIComponent(attachmentId)}`;
+}
+
+/** Uploads one file at a time after the transfer exists. Returns the first failure, if any. */
+async function uploadTransferAttachments(transferId: string, files: readonly File[]): Promise<string | null> {
+  for (const file of files) {
+    const formData = new FormData();
+    formData.set("transferId", transferId);
+    formData.set("file", file);
+    const result = await uploadTransferAttachmentAction(formData);
+    if ("error" in result) return `${file.name}: ${result.error}`;
+  }
+  return null;
+}
+
+function TransferAttachmentLinks({ attachments }: { attachments: TransferDetail["attachments"] }) {
+  if (attachments.length === 0) return <span className="text-muted-foreground">No files attached.</span>;
+  return (
+    <ul className="space-y-1">
+      {attachments.map((attachment) => (
+        <li key={attachment.id}>
+          <a
+            href={transferAttachmentHref(attachment.id)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="break-all underline underline-offset-2 hover:text-primary"
+          >
+            {attachment.fileName}
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function TransferPageWorkspace({
   detail,
   canReceive,
@@ -585,6 +623,13 @@ function TransferPageWorkspace({
           </RecordFieldGrid>
         ) : remarks ? (
           <RecordReadout label="Remarks" value={remarks} wide multiline />
+        ) : null}
+        {detail.attachments.length > 0 ? (
+          <RecordReadout
+            label="Attachments"
+            value={<TransferAttachmentLinks attachments={detail.attachments} />}
+            wide
+          />
         ) : null}
         {showsOnTheWay(kind) ? (
           <p className="text-sm">{onTheWayLine(serialsStillOnTheWay(detail))}</p>
@@ -657,6 +702,7 @@ export const TransferForm = forwardRef<TransferFormHandle, TransferFormProps>(
   const [draftTransferNo] = useState(() => (mode === "create" ? nextTransferNo() : ""));
   const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm | null>(null);
   const [submitConfirmOpen, setSubmitConfirmOpen] = useState(false);
+  const [files, setFiles] = useState<File[]>([]);
 
   const models = modelSnapshot.source === fromBranchId ? modelSnapshot.models : [];
   const modelsLoading = mode === "create" && Boolean(fromBranchId) && modelSnapshot.source !== fromBranchId;
@@ -929,6 +975,10 @@ export const TransferForm = forwardRef<TransferFormHandle, TransferFormProps>(
       toast.success(
         result.transferNo ? `Transfer ${result.transferNo} submitted` : "Transfer submitted",
       );
+      const attachError = result.id ? await uploadTransferAttachments(result.id, files) : null;
+      if (attachError) {
+        toast.error(`The transfer was saved, but a file was not attached. ${attachError}`);
+      }
       onCreated?.();
     });
   }
@@ -1083,6 +1133,28 @@ export const TransferForm = forwardRef<TransferFormHandle, TransferFormProps>(
           </dd>
         </div>
       )}
+      {mode === "create" ? (
+        <div className="min-w-0 sm:col-span-2">
+          <dt className="text-xs text-muted-foreground">
+            <label htmlFor="transfer-attachments">Attachments</label>
+          </dt>
+          <dd className="mt-1 text-sm">
+            <DocumentAttachmentPicker
+              id="transfer-attachments"
+              files={files}
+              onFilesChange={setFiles}
+              disabled={pending}
+            />
+          </dd>
+        </div>
+      ) : detail ? (
+        <div className="min-w-0 sm:col-span-2">
+          <dt className="text-xs text-muted-foreground">Attachments</dt>
+          <dd className="mt-1 text-sm">
+            <TransferAttachmentLinks attachments={detail.attachments} />
+          </dd>
+        </div>
+      ) : null}
     </dl>
   );
 

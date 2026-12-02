@@ -10,6 +10,7 @@ import {
   listBranchesForLogisticsAction,
   listTransferModelsAction,
   listTransferSerialsAction,
+  uploadTransferAttachmentAction,
 } from "@/features/logistics/actions/logistics.actions";
 import type { LogisticsActionCapabilities } from "@/features/logistics/constants/logistics-permissions";
 import type { TransferDetail } from "@/features/logistics/services/transfer-posting.service";
@@ -31,12 +32,14 @@ jest.mock("@/features/logistics/actions/logistics.actions", () => ({
   receiveTransferAction: jest.fn(),
   rejectTransferAction: jest.fn(),
   rejectTransferSerialAction: jest.fn(),
+  uploadTransferAttachmentAction: jest.fn(),
 }));
 
 const listBranches = jest.mocked(listBranchesForLogisticsAction);
 const listModels = jest.mocked(listTransferModelsAction);
 const listSerials = jest.mocked(listTransferSerialsAction);
 const getDetail = jest.mocked(getTransferDetailAction);
+const uploadAttachment = jest.mocked(uploadTransferAttachmentAction);
 
 const STOCK = { code: "STK", name: "Stock", color: "emerald" };
 
@@ -97,6 +100,7 @@ function detail(overrides: Partial<TransferDetail> = {}): TransferDetail {
         requestRemarks: "For the mall display",
       },
     ],
+    attachments: [],
     history: [],
     ...overrides,
   } as TransferDetail;
@@ -179,6 +183,46 @@ describe("new transfer request form", () => {
         lineRemarks: { s1: "For the mall display" },
       }),
     );
+  });
+
+  it("uploads picked files to the new transfer after it is created", async () => {
+    uploadAttachment.mockResolvedValue({ success: true });
+    const { onSubmit } = renderCreate();
+    onSubmit.mockResolvedValue({ id: "xfr-1", transferNo: "XFR-1" } as never);
+    await choose("Model for row 1", "SKU-1 — Model One");
+    await choose("Serial for row 1", /SN-1/);
+    const file = new File(["%PDF"], "signed-form.pdf", { type: "application/pdf" });
+    fireEvent.change(screen.getByLabelText("Attachments"), { target: { files: [file] } });
+    expect(await screen.findByText("signed-form.pdf")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Submit" })).toBeEnabled());
+
+    fireEvent.click(screen.getByRole("button", { name: "Submit" }));
+    await act(async () => {
+      fireEvent.click(await screen.findByRole("button", { name: "Yes" }));
+    });
+
+    await waitFor(() => expect(uploadAttachment).toHaveBeenCalledTimes(1));
+    const formData = uploadAttachment.mock.calls[0][0];
+    expect(formData.get("transferId")).toBe("xfr-1");
+    expect((formData.get("file") as File).name).toBe("signed-form.pdf");
+  });
+
+  it("lists the attached files on an existing transfer", async () => {
+    getDetail.mockResolvedValue({
+      success: true,
+      detail: detail({ attachments: [{ id: "att-1", fileName: "photo.jpg" }] }),
+    } as Awaited<ReturnType<typeof getTransferDetailAction>>);
+    render(
+      <TransferRequestDialog
+        open
+        onOpenChange={jest.fn()}
+        onSubmit={jest.fn()}
+        onCreated={jest.fn()}
+        transferId="transfer-1"
+      />,
+    );
+    const link = await screen.findByRole("link", { name: "photo.jpg" });
+    expect(link).toHaveAttribute("href", "/api/logistics/transfer-attachments/att-1");
   });
 
   it("submits serials of different models on one request", async () => {

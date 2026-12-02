@@ -501,6 +501,21 @@ export async function createTransferAction(input: unknown) {
   }
 }
 
+export async function uploadTransferAttachmentAction(formData: FormData) {
+  const session = await requireAnyPermission([...TRANSFER_PAGE_CREATE_PERMISSIONS]);
+  const transferId = formData.get("transferId");
+  const file = formData.get("file");
+  if (typeof transferId !== "string" || !transferId) return { error: "Missing transfer reference" };
+  if (!(file instanceof File)) return { error: "No file selected" };
+  try {
+    await transferPostingService.addAttachment(postingActor(session), transferId, file);
+    revalidateTransfer(transferId);
+    return { success: true as const };
+  } catch (error) {
+    return actionError(error, "Failed to attach the file");
+  }
+}
+
 export async function approveTransferAction(id: string) {
   const session = await requireAnyPermission([...TRANSFER_PAGE_APPROVE_PERMISSIONS]);
   try {
