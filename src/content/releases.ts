@@ -86,6 +86,11 @@ export const RELEASES: ReleaseNote[] = [
         description:
           "Processed orders, inventory, sales, transfers, and daily stock now use the columns you already work with. Daily stock shows models across the page. Older days show units sold, and on-hand only for today.",
       },
+      {
+        type: "fix",
+        description:
+          "Daily Stock opens an on-screen preview again, next to the spreadsheet download for one day or a date range.",
+      },
     ],
   },
   {

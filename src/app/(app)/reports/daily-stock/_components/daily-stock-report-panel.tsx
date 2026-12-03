@@ -110,11 +110,12 @@ export function DailyStockReportPanel() {
             {pending ? "Exporting…" : "Download CSV"}
           </Button>
           <Button
+            type="button"
             variant="outline"
             disabled={!previewDate}
             onClick={() => setPreviewParams({ date: previewDate })}
           >
-            Preview one day
+            Preview report
           </Button>
         </div>
       </div>
