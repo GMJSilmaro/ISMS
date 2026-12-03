@@ -57,6 +57,21 @@ export function isReturnDocumentTypeName(
   return normalized.includes("return");
 }
 
+/**
+ * A Service Replacement needs the model and the customer / dealer branch the new unit goes to.
+ * Returns the first missing field's message, or null. Shared by the dialog and the server.
+ */
+export function missingServiceReplacementField(input: {
+  serviceModelId?: string | null;
+  customerDealerBranch?: string | null;
+}): string | null {
+  if (!input.serviceModelId?.trim()) return "Model is required for a replacement";
+  if (!input.customerDealerBranch?.trim()) {
+    return "Customer Name / Dealer Branch is required for a replacement";
+  }
+  return null;
+}
+
 /** @deprecated Prefer {@link isServiceDocumentTypeName}. */
 export function isServiceReturnDocumentTypeName(
   name: string | null | undefined,
