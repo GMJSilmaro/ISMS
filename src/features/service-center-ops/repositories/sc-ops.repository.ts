@@ -108,6 +108,8 @@ export const scOpsRepository = {
             orderBy: { sapDocEntry: "asc" },
           },
           _count: { select: { deliveries: true } },
+          // A special order carries its Service Replacement's ATR/ODRF.
+          scReturnRequest: { select: { id: true, status: true, atrOdrfPdfPath: true } },
         },
         orderBy: { createdAt: "desc" },
         skip,
