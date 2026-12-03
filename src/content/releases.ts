@@ -68,6 +68,27 @@ export interface ReleaseNote {
 
 export const RELEASES: ReleaseNote[] = [
   {
+    version: "0.99.0",
+    date: "2026-12-03",
+    releasedAt: "2026-12-03T19:40:00+08:00",
+    title: "The reports you asked for are ready to download",
+    highlights: [
+      "You can download processed orders, inventory, days of inventory, aging, your sales as a PDF, sales, service returns, branch returns, transfers, pull-outs, variance, daily stock, and consolidated discrepancy.",
+    ],
+    changes: [
+      {
+        type: "feature",
+        description:
+          "New downloads cover days of inventory, aging, your own sales as a PDF, service returns, branch returns, variance, consolidated discrepancy, and a pull-out spreadsheet.",
+      },
+      {
+        type: "improvement",
+        description:
+          "Processed orders, inventory, sales, transfers, and daily stock now use the columns you already work with. Daily stock shows models across the page. Older days show units sold, and on-hand only for today.",
+      },
+    ],
+  },
+  {
     version: "0.98.2",
     date: "2026-12-02",
     releasedAt: "2026-12-02T11:00:00+08:00",
