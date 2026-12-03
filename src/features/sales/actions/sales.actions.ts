@@ -43,6 +43,7 @@ import {
 } from "@/features/sales/lib/saleable-serial-query";
 import { salesRepository } from "@/features/sales/repositories/sales.repository";
 import { salesKpiService } from "@/features/sales/services/sales-kpi.service";
+import { parseReturnRequestStatus } from "@/features/returns/services/returns-kpi.service";
 import { toSaleDetailsPayload } from "@/features/sales/services/sale-details-payload";
 import {
   saleLineModelText,
@@ -384,6 +385,8 @@ export async function listSalesReturnsAction(input?: {
   sortDir?: string;
   statusIn?: Array<"pending_cs" | "pending_tl" | "approved" | "rejected" | "cancelled" | "completed">;
   documentTypeScope?: "branch" | "service" | "all";
+  /** Status KPI card filter (`?status=`). Narrows `statusIn`. */
+  status?: string;
 }) {
   const forApprovalsQueue = Boolean(input?.statusIn?.length);
   const requestedScope = input?.documentTypeScope ?? "branch";
@@ -409,6 +412,7 @@ export async function listSalesReturnsAction(input?: {
       {
         statusIn: input?.statusIn,
         documentTypeScope,
+        status: parseReturnRequestStatus(input?.status),
       },
     ),
     loadSalesAtrCodesByCode(session.user.tenantId),
