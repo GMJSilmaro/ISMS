@@ -65,6 +65,7 @@ import {
   TO_FOLLOW_SERIAL_LABEL,
 } from "@/features/sales/constants/to-follow-serial";
 import {
+  isAtrOdrfDownloadable,
   isDealerInitiatedDocumentTypeName,
   isServiceDocumentTypeName,
 } from "@/features/sales/constants/process-return";
@@ -481,7 +482,7 @@ export async function listSalesReturnsAction(input?: {
           ? row.actualDateReturned.toISOString()
           : null,
         atrOdrfPdfPath: row.atrOdrfPdfPath,
-        hasAtrOdrfPdf: Boolean(row.atrOdrfPdfPath),
+        hasAtrOdrfPdf: isAtrOdrfDownloadable(row),
         saleDetailId: row.saleDetailId,
         origModelLabel,
         origSerialNo: origSerialNo ?? origSerialNos[0] ?? null,

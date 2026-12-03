@@ -40,10 +40,16 @@ export async function GET(_request: Request, context: RouteContext) {
       tenantId: session.user.tenantId,
       ...(scopedIds ? { sale: { serviceCenterId: { in: scopedIds } } } : {}),
     },
-    select: { id: true, atrOdrfPdfPath: true, sale: { select: { transactionNo: true } } },
+    select: { id: true, status: true, atrOdrfPdfPath: true, sale: { select: { transactionNo: true } } },
   });
   if (!row) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+  if (row.status === "cancelled") {
+    return NextResponse.json(
+      { error: "This request was cancelled, so its ATR/ODRF can no longer be downloaded" },
+      { status: 409 },
+    );
   }
   if (!row.atrOdrfPdfPath) {
     return NextResponse.json(

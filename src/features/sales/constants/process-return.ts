@@ -113,6 +113,14 @@ export function buildAtrOdrfPdfPath(input: {
   return `${ATR_ODRF_STORAGE_PREFIX}/tenants/${input.tenantId}/returns/${input.returnRequestId}/atr-odrf.pdf`;
 }
 
+/** A cancelled request's ATR/ODRF is void: the list hides the link and the download routes refuse it. */
+export function isAtrOdrfDownloadable(request: {
+  status: string;
+  atrOdrfPdfPath?: string | null;
+}): boolean {
+  return Boolean(request.atrOdrfPdfPath) && request.status !== "cancelled";
+}
+
 export function atrOdrfDownloadUrl(returnRequestId: string): string {
   return `/api/returns/${encodeURIComponent(returnRequestId)}/atr-odrf`;
 }
