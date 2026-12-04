@@ -78,10 +78,14 @@ export interface OrderStatusKpi {
   code: string;
   name: string;
   count: number;
+  /** Requested amount (stored line amounts) of the orders in this status. */
+  amount: number;
 }
 
 export interface OrderKpis {
   totalOrders: number;
+  /** Requested amount of every order the cards cover. */
+  totalAmount: number;
   statuses: OrderStatusKpi[];
 }
 
@@ -489,24 +493,32 @@ export const orderService = {
       code: status,
       name: BRANCH_ORDER_STATUS_LABELS[status],
       count: 0,
+      amount: 0,
     }));
+    const emptyKpis: OrderKpis = { totalOrders: 0, totalAmount: 0, statuses: emptyStatuses };
 
     const branchIds = hasFullAccess ? null : await getUserBranchIds(tenantId, userId);
     // null = unrestricted; [] = scoped with no branches → empty KPIs.
-    if (!hasFullAccess && branchIds !== null && branchIds.length === 0) {
-      return { totalOrders: 0, statuses: emptyStatuses };
-    }
-    if (typeScopes && !hasQueryableTypeScopes(typeScopes)) {
-      return { totalOrders: 0, statuses: emptyStatuses };
-    }
+    if (!hasFullAccess && branchIds !== null && branchIds.length === 0) return emptyKpis;
+    if (typeScopes && !hasQueryableTypeScopes(typeScopes)) return emptyKpis;
 
-    const [statusGroups, totalOrders] = await Promise.all([
+    const [statusGroups, totalOrders, amounts] = await Promise.all([
       typeScopes
         ? orderRepository.countByStatus(tenantId, branchIds, undefined, undefined, typeScopes)
         : orderRepository.countByStatus(tenantId, branchIds, orderType, statuses),
       typeScopes
         ? orderRepository.countAll(tenantId, branchIds, undefined, undefined, typeScopes)
         : orderRepository.countAll(tenantId, branchIds, orderType, statuses),
+      typeScopes
+        ? orderRepository.sumAmountByStatus(
+            tenantId,
+            branchIds,
+            statusKeys,
+            undefined,
+            undefined,
+            typeScopes,
+          )
+        : orderRepository.sumAmountByStatus(tenantId, branchIds, statusKeys, orderType, statuses),
     ]);
 
     const countByStatus = new Map(
@@ -515,10 +527,12 @@ export const orderService = {
 
     return {
       totalOrders,
+      totalAmount: amounts.total,
       statuses: statusKeys.map((status) => ({
         code: status,
         name: BRANCH_ORDER_STATUS_LABELS[status],
         count: countByStatus.get(status) ?? 0,
+        amount: amounts.byStatus.get(status) ?? 0,
       })),
     };
   },
