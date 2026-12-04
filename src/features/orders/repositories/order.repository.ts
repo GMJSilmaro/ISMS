@@ -540,6 +540,7 @@ export const orderRepository = {
         quantity: number;
         remarks?: string | null;
         amount?: number | null;
+        additionalItem?: boolean;
       }[];
     },
   ) {
@@ -576,6 +577,7 @@ export const orderRepository = {
                   quantity: line.quantity,
                   remarks: line.remarks ?? null,
                   amount: line.amount ?? null,
+                  additionalItem: line.additionalItem ?? false,
                 })),
               },
               approvalLevels: {

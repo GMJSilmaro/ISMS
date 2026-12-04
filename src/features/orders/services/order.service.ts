@@ -578,6 +578,8 @@ export const orderService = {
         modelId: string;
         quantity: number;
         remarks?: string | null;
+        /** Added through Additional item: the order is Special and Max Qty is not checked. */
+        additionalItem?: boolean;
       }[];
       /** When false, branch must be in the user's AOR (same scope as list). */
       hasFullAccess?: boolean;
@@ -607,7 +609,8 @@ export const orderService = {
       const marked = await offPlanogramLines(tenantId, data.branchId, data.details);
       orderType = resolveSavedOrderType({
         orderType: data.orderType,
-        hasOffPlanogramLine: marked.hasOffPlanogramLine,
+        hasSpecialLine:
+          marked.hasOffPlanogramLine || data.details.some((line) => line.additionalItem),
         canCreateManual: data.canCreateManual ?? data.orderType === "manual",
       });
       notes = refreshSpecialOrderNote(data.notes, marked.skus);
@@ -637,6 +640,7 @@ export const orderService = {
         modelId: line.modelId,
         quantity: line.quantity,
         remarks: line.remarks ?? null,
+        additionalItem: line.additionalItem === true,
       })),
     );
 
@@ -734,10 +738,16 @@ export const orderService = {
     let notes: string | null | undefined;
     if (reclassify) {
       const marked = await offPlanogramLines(tenantId, order.branchId, opts.details);
+      // Additional item is set on create only; a line keeps it while its model stays on the order.
+      const additionalModelIds = new Set(
+        order.details.filter((detail) => detail.additionalItem).map((detail) => detail.modelId),
+      );
       orderType = resolveSavedOrderType({
         orderType: order.orderType,
         status: order.status,
-        hasOffPlanogramLine: marked.hasOffPlanogramLine,
+        hasSpecialLine:
+          marked.hasOffPlanogramLine ||
+          opts.details.some((line) => additionalModelIds.has(line.modelId)),
         canCreateManual: opts.canCreateManual ?? false,
       });
       notes = refreshSpecialOrderNote(order.notes, marked.skus);
