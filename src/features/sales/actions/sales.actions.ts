@@ -152,7 +152,10 @@ import { capturesDeliveryReceipt } from "@/features/sales/utils/delivery-method"
 import { modelOptionLabel } from "@/features/sales/utils/model-option-label";
 import { saleHasOfficialSoldLine } from "@/features/sales/utils/sale-header-edit";
 import { isSaleTransactionNo } from "@/features/sales/utils/sale-transaction-no";
-import { resolveSaleTransactionDate } from "@/features/sales/utils/transaction-date";
+import {
+  resolveSaleTransactionDate,
+  resolveUnrestrictedSaleTransactionDate,
+} from "@/features/sales/utils/transaction-date";
 import {
   resolveModelPriceForSales,
   type ResolvedModelPrice,
@@ -2547,7 +2550,10 @@ export async function completeReplacementNewInvoiceAction(input: unknown) {
     };
   }
 
-  const resolvedDate = resolveSaleTransactionDate(parsed.data.transactionDate);
+  // Return / replace new invoice has no date range restriction.
+  const resolvedDate = resolveUnrestrictedSaleTransactionDate(
+    parsed.data.transactionDate,
+  );
   if ("error" in resolvedDate) return { error: resolvedDate.error };
   const invoiceDate = resolvedDate.date;
 

@@ -51,7 +51,6 @@ import {
   replacementModelText,
 } from "@/features/sales/utils/replacement-unit-label";
 import { SALE_PROOF_MAX_FILES, saleProofFileName } from "@/features/sales/utils/sale-proof";
-import { earliestSaleTransactionIso } from "@/features/sales/utils/transaction-date";
 
 type ReplacementChoice = "same" | "new" | null;
 
@@ -477,10 +476,6 @@ export function ReplacementFlowDialogs({
     }
     if (!header.transactionDate.trim()) {
       toast.error("Transaction date is required");
-      return;
-    }
-    if (header.transactionDate < earliestSaleTransactionIso()) {
-      toast.error("Transaction date cannot be more than 30 days before today");
       return;
     }
     if (!header.customerName.trim()) {

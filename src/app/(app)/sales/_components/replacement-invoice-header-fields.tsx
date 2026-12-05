@@ -8,7 +8,6 @@ import { Label } from "@/components/ui/label";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { SALE_PROOF_MAX_FILES } from "@/features/sales/utils/sale-proof";
 import { SALE_TRANSACTION_NO_MAX_LENGTH } from "@/features/sales/utils/sale-transaction-no";
-import { earliestSaleTransactionIso } from "@/features/sales/utils/transaction-date";
 
 export type ReplacementHeaderLookup = { id: string; name: string };
 
@@ -103,7 +102,6 @@ export function ReplacementInvoiceHeaderFields({
         <Input
           id={`${idPrefix}-date`}
           type="date"
-          min={readOnly ? undefined : earliestSaleTransactionIso()}
           value={value.transactionDate}
           onChange={(event) => onChange({ transactionDate: event.target.value })}
           readOnly={readOnly}
