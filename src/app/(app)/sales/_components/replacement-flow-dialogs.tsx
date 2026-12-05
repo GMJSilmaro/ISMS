@@ -475,10 +475,11 @@ export function ReplacementFlowDialogs({
       toast.error("Transaction number is required");
       return;
     }
-    if (
-      header.transactionDate &&
-      header.transactionDate < earliestSaleTransactionIso()
-    ) {
+    if (!header.transactionDate.trim()) {
+      toast.error("Transaction date is required");
+      return;
+    }
+    if (header.transactionDate < earliestSaleTransactionIso()) {
       toast.error("Transaction date cannot be more than 30 days before today");
       return;
     }
@@ -512,7 +513,7 @@ export function ReplacementFlowDialogs({
       const res = await completeReplacementNewInvoiceAction({
         returnRequestId: target.returnRequestId,
         transactionNo: header.transactionNo.trim(),
-        transactionDate: header.transactionDate || undefined,
+        transactionDate: header.transactionDate,
         modelId,
         replacementSerialNumberId: serialId,
         customerName: header.customerName.trim(),

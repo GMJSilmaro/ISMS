@@ -99,7 +99,7 @@ export function ReplacementInvoiceHeaderFields({
         />
       </div>
       <div className="space-y-2">
-        <Label htmlFor={`${idPrefix}-date`}>Transaction date</Label>
+        <Label htmlFor={`${idPrefix}-date`}>Transaction date *</Label>
         <Input
           id={`${idPrefix}-date`}
           type="date"
