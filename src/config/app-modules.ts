@@ -196,8 +196,12 @@ export const appModules: AppModule[] = [
     route: "/settings/sap-integration",
     slugPrefix: "sap",
     navPermission: "sap.manage",
-    description: "SAP outbound integration queue",
-    actions: permissionActions("view", "manage"),
+    description:
+      "SAP outbound integration queue. Scheduled checks sets when ISMS checks SAP on its own for deliveries and pull-outs.",
+    actions: [
+      ...permissionActions("view", "manage"),
+      { value: "schedule", label: "Manage scheduled checks" },
+    ],
   },
   {
     id: "master_data",
@@ -542,6 +546,15 @@ export const appModules: AppModule[] = [
     slugPrefix: "competitors",
     navPermission: "competitors.view",
     description: "Competitor price and market observations",
+    actions: permissionActions("view", "manage"),
+  },
+  {
+    id: "guides",
+    name: "Guides",
+    route: "/settings/profile",
+    slugPrefix: "guides",
+    navPermission: "guides.view",
+    description: "Videos and links on Profile Settings",
     actions: permissionActions("view", "manage"),
   },
 ];

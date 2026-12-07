@@ -354,7 +354,7 @@ export function BranchInventoryAllBranchesScreen({
               branchId: row.original.branch.id,
             })}
           >
-            Open branch →
+            Open<span className="hidden md:inline"> branch</span> →
           </V2TealLink>
         ),
         meta: {
@@ -384,7 +384,7 @@ export function BranchInventoryAllBranchesScreen({
         subtitle="Browse stock across all branches. Open a branch to explore models and individual units."
       />
 
-      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <V2MetricCard
           variant="white"
           label="Total inventory"

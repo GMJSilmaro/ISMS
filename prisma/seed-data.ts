@@ -135,6 +135,7 @@ export const PERMISSIONS = [
   { slug: "logistics.delivery_transfer.receive", name: "Receive transferred units" },
   { slug: "sap.view", name: "View SAP integration" },
   { slug: "sap.manage", name: "Manage SAP integration" },
+  { slug: "sap.schedule", name: "Manage scheduled SAP checks" },
   { slug: "sales.view", name: "View sales and ATR" },
   { slug: "sales.create", name: "Create sales transactions" },
   { slug: "sales.update", name: "Edit sales transaction headers" },
@@ -161,6 +162,8 @@ export const PERMISSIONS = [
   { slug: "announcements.manage", name: "Manage announcements" },
   { slug: "competitors.view", name: "View competitor observations" },
   { slug: "competitors.manage", name: "Manage competitor observations" },
+  { slug: "guides.view", name: "View guides" },
+  { slug: "guides.manage", name: "Manage guides" },
   ...WORKFLOW_STEP_PERMISSION_CATALOG,
 ] as const;
 
@@ -298,6 +301,7 @@ const BASE_ROLES = [
       "logistics.manage",
       ...DELIVERY_FLOW_PERMISSIONS,
       "sap.manage",
+      "sap.schedule",
       "sales.view",
       "sales.create",
       "sales.update",
@@ -323,6 +327,8 @@ const BASE_ROLES = [
       "announcements.manage",
       "competitors.view",
       "competitors.manage",
+      "guides.view",
+      "guides.manage",
     ],
   },
   {
@@ -652,6 +658,7 @@ const BASE_ROLES = [
       "logistics.delivery_return.request",
       "sap.view",
       "sap.manage",
+      "sap.schedule",
       "sales.view",
       "sales.return.view",
       "sales.return.complete",
