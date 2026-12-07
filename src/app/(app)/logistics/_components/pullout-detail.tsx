@@ -1188,7 +1188,7 @@ export function PulloutDetailView({
     if (detail.status.code === PULLOUT_WORKFLOW_CODE.pending_logistics) {
       return (
         <p className="text-sm text-muted-foreground">
-          {returnSlip
+          {returnSlip || !capabilities.canPrint
             ? "Sending puts the units in transit and ends the pull-out."
             : "Save the waybill, courier and schedule to print the slip. Sending puts the units in transit and ends the pull-out."}
         </p>
@@ -1412,7 +1412,9 @@ export function PulloutDetailView({
                 Cancel pull-out
               </Button>
             ) : null}
-            <SlipPrintButton slips={returnSlip ? [returnSlip] : null} />
+            {capabilities.canPrint ? (
+              <SlipPrintButton slips={returnSlip ? [returnSlip] : null} />
+            ) : null}
           </>
         }
       />
