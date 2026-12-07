@@ -404,7 +404,7 @@ export function SalesTable({
         header: "CUSTOMER",
         enableSorting: true,
         cell: ({ row }) => row.original.customerName?.trim() || "—",
-        meta: { mobile: "detail" },
+        meta: { mobile: "detail", detailFullWidth: true },
       }),
       saleColumn.display({
         id: "package",
@@ -442,7 +442,8 @@ export function SalesTable({
         header: "SN",
         enableSorting: false,
         cell: ({ row }) => <SerialCell row={row.original} />,
-        meta: { className: "max-md:min-w-32" },
+        // Wraps on phones so a long serial is not cut off under the row-details toggle.
+        meta: { wrap: true, className: "max-md:min-w-28 md:whitespace-nowrap" },
       }),
       saleColumn.display({
         id: "amount",
@@ -475,6 +476,7 @@ export function SalesTable({
         enableHiding: false,
         meta: {
           mobile: "detail",
+          detailFullWidth: true,
           headClassName: stickyHeadActions,
           className: stickyCellActions,
         },

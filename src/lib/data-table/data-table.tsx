@@ -764,12 +764,15 @@ function DataTableBodyRows<TData extends RowData>({
       {showRowDetails && detailsOpen ? (
         <TableRow className="bg-muted/20 hover:bg-muted/20 md:hidden">
           <TableCell id={detailsId} colSpan={colSpan} className="px-3 py-3">
-            <dl className="grid gap-3">
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
               {detailColumns.map((column) => {
                 const cell = row.getAllCells().find((item) => item.column.id === column.id);
                 if (!cell) return null;
                 return (
-                  <div key={column.id} className="min-w-0">
+                  <div
+                    key={column.id}
+                    className={cn("min-w-0", columnMeta(column).detailFullWidth && "col-span-2")}
+                  >
                     <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                       {columnLabel(column)}
                     </dt>
