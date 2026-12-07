@@ -160,6 +160,8 @@ export const PERMISSIONS = [
   { slug: "announcements.manage", name: "Manage announcements" },
   { slug: "competitors.view", name: "View competitor observations" },
   { slug: "competitors.manage", name: "Manage competitor observations" },
+  { slug: "guides.view", name: "View guides" },
+  { slug: "guides.manage", name: "Manage guides" },
   ...WORKFLOW_STEP_PERMISSION_CATALOG,
 ] as const;
 
@@ -322,6 +324,8 @@ const BASE_ROLES = [
       "announcements.manage",
       "competitors.view",
       "competitors.manage",
+      "guides.view",
+      "guides.manage",
     ],
   },
   {

@@ -283,6 +283,7 @@ model Tenant {
   departments Department[]
   auditLogs   AuditLog[]
   policies    Policy[]
+  guides      Guide[]
 
   brands                      Brand[]
   series                      Series[]
@@ -422,6 +423,7 @@ model User {
   policiesReviewing                  Policy[]                      @relation("PolicyReviewer")
   policyReviewEvents                 PolicyReviewEvent[]
   policyAttachmentsUploaded          PolicyAttachment[]            @relation("PolicyAttachmentUploadedBy")
+  guidesCreated                      Guide[]                       @relation("GuideCreatedBy")
   aors                               Aor[]
   aorsCreated                        Aor[]                         @relation("AorCreatedBy")
   branchOrdersCreated                BranchOrder[]                 @relation("BranchOrderCreatedBy")
@@ -677,6 +679,28 @@ model PolicyAttachment {
 
   @@index([policyVersionId])
   @@map("policy_attachments")
+}
+
+model Guide {
+  id          String   @id @default(cuid())
+  tenantId    String   @map("tenant_id")
+  title       String
+  /// video | link
+  kind        String
+  url         String?
+  fileName    String?  @map("file_name")
+  storagePath String?  @map("storage_path")
+  mimeType    String?  @map("mime_type")
+  sizeBytes   Int?     @map("size_bytes")
+  createdById String   @map("created_by_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  tenant    Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  createdBy User   @relation("GuideCreatedBy", fields: [createdById], references: [id])
+
+  @@index([tenantId])
+  @@map("guides")
 }
 
 // Better Auth adapter tables

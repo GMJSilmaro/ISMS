@@ -543,6 +543,15 @@ export const appModules: AppModule[] = [
     description: "Competitor price and market observations",
     actions: permissionActions("view", "manage"),
   },
+  {
+    id: "guides",
+    name: "Guides",
+    route: "/settings/profile",
+    slugPrefix: "guides",
+    navPermission: "guides.view",
+    description: "Videos and links on Profile Settings",
+    actions: permissionActions("view", "manage"),
+  },
 ];
 
 /** Modules an admin can assign. Hidden modules stay in the catalog for existing grants. */
