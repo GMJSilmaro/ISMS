@@ -104,6 +104,7 @@ export const PERMISSIONS = [
   { slug: "inventory.view", name: "View inventory" },
   ...MONTHLY_SIR_PERMISSION_CATALOG,
   { slug: "inventory.manage", name: "Manage inventory" },
+  { slug: "inventory.change_to_stock", name: "Change to stock" },
   { slug: "orders.view", name: "View branch orders" },
   { slug: "orders.create", name: "Create branch orders" },
   { slug: "orders.approve", name: "Approve branch orders" },

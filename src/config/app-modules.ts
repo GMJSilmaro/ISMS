@@ -243,10 +243,11 @@ export const appModules: AppModule[] = [
     navPermission: "inventory.view",
     area: "Inventory",
     description:
-      "Opens branch Inventory. Approve defect reports decides defects for branches in the person's area of responsibility.",
+      "Opens branch Inventory. Approve defect reports decides defects for branches in the person's area of responsibility. Change to stock returns one defective unit to stock for a branch in that area.",
     actions: [
       ...permissionActions("view", "manage"),
       { value: "defect.approve", label: "Approve defect reports" },
+      { value: "change_to_stock", label: "Change to stock" },
     ],
   },
   {

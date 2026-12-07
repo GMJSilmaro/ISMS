@@ -68,6 +68,37 @@ export interface ReleaseNote {
 
 export const RELEASES: ReleaseNote[] = [
   {
+    version: "0.103.0",
+    date: "2026-12-07",
+    releasedAt: "2026-12-07T16:30:00+08:00",
+    title: "Return a defective unit to stock",
+    highlights: [
+      "A defective unit can go back into stock when you are allowed to.",
+      "Inventory search and problem lists are easier to scan.",
+      "Branch inventory is easier to open on a phone.",
+    ],
+    changes: [
+      {
+        type: "feature",
+        description:
+          "Someone allowed to change a unit to stock can put a defective unit back in stock and see the picture that was attached.",
+      },
+      {
+        type: "improvement",
+        description: "Searching a serial on Inventory shows the branch that has it.",
+      },
+      {
+        type: "improvement",
+        description: "Defect problem lists can be searched.",
+      },
+      {
+        type: "fix",
+        description:
+          "On a phone, each branch has Open branch, and after you open it the serial number is on the screen.",
+      },
+    ],
+  },
+  {
     version: "0.102.3",
     date: "2026-12-07",
     releasedAt: "2026-12-07T11:00:00+08:00",
