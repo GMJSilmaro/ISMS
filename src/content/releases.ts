@@ -68,6 +68,115 @@ export interface ReleaseNote {
 
 export const RELEASES: ReleaseNote[] = [
   {
+    version: "0.105.0",
+    date: "2026-12-07",
+    releasedAt: "2026-12-07T16:50:00+08:00",
+    title: "Check SAP runs on a schedule",
+    highlights: [
+      "ISMS now runs Check SAP for deliveries and pull-outs on its own, so new ITs, DRs, and Returns show up without anyone pressing the button.",
+    ],
+    changes: [
+      {
+        type: "feature",
+        description:
+          "Settings → SAP integration has a Scheduled checks section. By default, deliveries are checked every 10 minutes and pull-outs at 10:00 AM and 10:00 PM, Philippine time.",
+      },
+      {
+        type: "feature",
+        description:
+          "Each check can run every few minutes or hours, or at the times of day you choose. You can also turn it off. The section shows when each check last ran and what it found.",
+      },
+      {
+        type: "feature",
+        description:
+          "When a scheduled check brings something in or finds a problem, the people who handle that module get a notification.",
+      },
+      {
+        type: "improvement",
+        description:
+          "A new Manage scheduled checks option in Roles decides who can change the schedule. Roles that already manage the SAP integration have it.",
+      },
+      {
+        type: "improvement",
+        description: "The Check SAP buttons still work any time.",
+      },
+    ],
+  },
+  {
+    version: "0.104.1",
+    date: "2026-12-07",
+    releasedAt: "2026-12-07T16:48:00+08:00",
+    title: "Order, pull-out, and sale rules, and tidier phone screens",
+    highlights: [
+      "Service center orders no longer pick a source warehouse for you.",
+      "Printing the Return Slip has its own option in Roles.",
+    ],
+    changes: [
+      {
+        type: "improvement",
+        description:
+          "When you create a service center order, choose the source warehouse yourself. No warehouse is preselected, and the order cannot be created without one.",
+      },
+      {
+        type: "improvement",
+        description:
+          "Print Return Slip on branch pull-outs is a separate option in Roles. Every role that could view pull-outs keeps it until an administrator turns it off.",
+      },
+      {
+        type: "improvement",
+        description:
+          "A pull-out can no longer be cancelled once SAP has an IT or Return for it. The Cancel button is hidden from then on.",
+      },
+      {
+        type: "improvement",
+        description:
+          "The sale amount must be filled in when you add transaction details. Enter 0 for a free item.",
+      },
+      {
+        type: "improvement",
+        description:
+          "On phones, status cards and row details show in two columns across all modules, so more fits on the screen. Long serial numbers on Sales wrap instead of being cut off.",
+      },
+      {
+        type: "fix",
+        description:
+          "The branch template lists each branch's dealer by name. On import, a dealer name shared by more than one dealer keeps the branch's current dealer. To move a branch to one of those dealers, enter the dealer's SAP code.",
+      },
+    ],
+  },
+  {
+    version: "0.104.0",
+    date: "2026-12-07",
+    releasedAt: "2026-12-07T16:46:00+08:00",
+    title: "Filter Sales, Deliveries, and reports by branch and date",
+    highlights: [
+      "Sales can be narrowed to a branch and a date range, with This month and Last month shortcuts.",
+      "Deliveries can be filtered by the date Supply Planning approved the order.",
+    ],
+    changes: [
+      {
+        type: "feature",
+        description:
+          "On Sales, filter by branch and by sale date. The status cards count only the matching sales, and the amount under each card covers the dates you picked.",
+      },
+      {
+        type: "feature",
+        description:
+          "On Deliveries, filter by SP approval date and by status, and sort by the SP approved column.",
+      },
+      {
+        type: "feature",
+        description:
+          "The Order summary and Daily stock reports have a branch selector. Leave it empty to include all your assigned branches.",
+      },
+      {
+        type: "improvement",
+        description:
+          "The Sales and Deliveries filters sit in the table toolbar, next to search.",
+      },
+    ],
+  },
+  {
     version: "0.103.0",
     date: "2026-12-07",
     releasedAt: "2026-12-07T12:21:00+08:00",
