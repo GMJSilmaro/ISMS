@@ -196,8 +196,12 @@ export const appModules: AppModule[] = [
     route: "/settings/sap-integration",
     slugPrefix: "sap",
     navPermission: "sap.manage",
-    description: "SAP outbound integration queue",
-    actions: permissionActions("view", "manage"),
+    description:
+      "SAP outbound integration queue. Scheduled checks sets when ISMS checks SAP on its own for deliveries and pull-outs.",
+    actions: [
+      ...permissionActions("view", "manage"),
+      { value: "schedule", label: "Manage scheduled checks" },
+    ],
   },
   {
     id: "master_data",

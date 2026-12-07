@@ -648,7 +648,7 @@ export function OrdersTable({
         header: "Lines",
         enableSorting: false,
         cell: ({ row }) => <OrderLinesCell details={row.original.details} />,
-        meta: { mobile: "detail", className: "max-w-64" },
+        meta: { mobile: "detail", detailFullWidth: true, className: "max-w-64" },
       }),
       orderColumn.display({
         id: "actions",
@@ -715,7 +715,12 @@ export function OrdersTable({
           );
         },
         // Phones open the buttons from the row details so Order # and Status fit.
-        meta: { mobile: "detail", align: "end", className: "w-px whitespace-nowrap" },
+        meta: {
+          mobile: "detail",
+          detailFullWidth: true,
+          align: "end",
+          className: "w-px whitespace-nowrap",
+        },
       }),
     ];
     return cols;
