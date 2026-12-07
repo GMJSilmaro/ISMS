@@ -204,6 +204,28 @@ enum SkuStatus {
   retired
 }
 
+/// What a scheduled SAP check covers (Settings → SAP integration → Scheduled checks).
+enum SapScheduledCheckJob {
+  /// Copy To follow-up for branch orders (ITR → IT, SO → DR) and DRs from SC Sales Orders.
+  DELIVERY
+  /// Check SAP on every In transit branch and service center pull-out.
+  PULLOUT
+}
+
+enum SapScheduleMode {
+  /// Every `intervalMinutes`.
+  INTERVAL
+  /// At each of `dailyTimes` (Asia/Manila).
+  DAILY_TIMES
+}
+
+enum SapScheduledRunStatus {
+  SUCCESS
+  /// Ran, but some documents could not be checked or the run continues on the next tick.
+  PARTIAL
+  FAILED
+}
+
 enum NotificationAudience {
   TENANT
   ROLE
@@ -374,6 +396,7 @@ model Tenant {
   sapServiceLayerConfigs      SapServiceLayerConfig[]
   sapSyncCursors              SapSyncCursor[]
   sapChangeWatches            SapChangeWatch[]
+  sapScheduledChecks          SapScheduledCheck[]
   announcements               Announcement[]
   notifications               Notification[]
   competitorObservations      CompetitorObservation[]
@@ -446,6 +469,7 @@ model User {
   branchPulloutLinesReceived         BranchPulloutLine[]           @relation("BranchPulloutLineReceivedBy")
   branchPulloutLinesRejected         BranchPulloutLine[]           @relation("BranchPulloutLineRejectedBy")
   branchPulloutLinesSapDocLinked     BranchPulloutLine[]           @relation("BranchPulloutLineSapDocLinkedBy")
+  sapScheduledChecksUpdated          SapScheduledCheck[]           @relation("SapScheduledCheckUpdatedBy")
   branchPulloutAttachmentsUploaded   BranchPulloutAttachment[]     @relation("BranchPulloutAttachmentUploadedBy")
   branchTransferAttachmentsUploaded  BranchTransferAttachment[]    @relation("BranchTransferAttachmentUploadedBy")
   branchOrderAttachmentsUploaded     BranchOrderAttachment[]       @relation("BranchOrderAttachmentUploadedBy")
@@ -3283,6 +3307,40 @@ model SapChangeWatch {
 
   @@unique([tenantId, syncKey])
   @@map("sap_change_watches")
+}
+
+/// When the cron runs Check SAP on its own, per tenant and job. No row means the defaults in
+/// `features/sap/lib/sap-schedule.ts`; the first run creates it. Times are Asia/Manila.
+model SapScheduledCheck {
+  id              String               @id @default(cuid())
+  tenantId        String               @map("tenant_id")
+  job             SapScheduledCheckJob
+  enabled         Boolean
+  mode            SapScheduleMode
+  intervalMinutes Int                  @map("interval_minutes")
+  /// Minutes from midnight (0–1439), sorted, unique.
+  dailyTimes      Int[]                @map("daily_times")
+
+  /// Set when a run claims the job; the claim is what stops two ticks running it at once.
+  lastStartedAt  DateTime?              @map("last_started_at")
+  lastFinishedAt DateTime?              @map("last_finished_at")
+  lastStatus     SapScheduledRunStatus? @map("last_status")
+  lastSummary    String?                @map("last_summary")
+  /// Pull-outs: where a run that ran out of time carries on at the next tick. Null when done.
+  continuation   Json?
+  /// Fingerprints of the problem lines last notified, per audience, so repeats stay quiet.
+  noticeState    Json?                  @map("notice_state")
+
+  updatedById String?  @map("updated_by_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  tenant    Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  updatedBy User?  @relation("SapScheduledCheckUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@unique([tenantId, job])
+  @@index([updatedById])
+  @@map("sap_scheduled_checks")
 }
 
 model SapServiceLayerConfig {
