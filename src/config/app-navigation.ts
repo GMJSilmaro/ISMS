@@ -537,12 +537,6 @@ export const appNavigation: NavEntry[] = [
             anyPermissions: ["reports.view", "sales.create"],
           },
           {
-            href: "/reports/my-sales",
-            label: "My sales",
-            icon: ClipboardList,
-            anyPermissions: ["reports.view", "sales.create"],
-          },
-          {
             href: "/reports/official-sales",
             label: "Official Sales",
             icon: ScrollText,

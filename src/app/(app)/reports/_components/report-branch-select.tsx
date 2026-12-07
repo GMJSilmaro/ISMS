@@ -6,18 +6,19 @@ import { Button } from "@/components/ui/button";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { listReportBranchOptionsAction } from "@/features/reports/actions/reports.actions";
 
-type BranchOption = Awaited<ReturnType<typeof listReportBranchOptionsAction>>[number];
+type BranchOption = { id: string; name: string };
+type BranchLoader = () => Promise<BranchOption[]>;
 type LoadState = "LOADING" | "READY" | "ERROR";
 
 /** Branches in the viewer's report scope, loaded once, with a retry after a failed load. */
-export function useReportBranchOptions() {
+export function useReportBranchOptions(loadBranches: BranchLoader = listReportBranchOptionsAction) {
   const [branches, setBranches] = useState<BranchOption[]>([]);
   const [loadState, setLoadState] = useState<LoadState>("LOADING");
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
-    listReportBranchOptionsAction()
+    loadBranches()
       .then((loaded) => {
         if (cancelled) return;
         setBranches(loaded);
@@ -29,7 +30,7 @@ export function useReportBranchOptions() {
     return () => {
       cancelled = true;
     };
-  }, [attempt]);
+  }, [attempt, loadBranches]);
 
   function retry() {
     setLoadState("LOADING");

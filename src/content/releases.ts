@@ -68,6 +68,34 @@ export interface ReleaseNote {
 
 export const RELEASES: ReleaseNote[] = [
   {
+    version: "0.106.1",
+    date: "2026-12-07",
+    releasedAt: "2026-12-07T18:45:00+08:00",
+    title: "Sales report and shelf-plan markers",
+    highlights: [
+      "Sales & Returns now includes the sales from My sales, and you can pick a branch.",
+      "The sales report shows the model code and the model name separately, and the sale amount is the model price.",
+      "On create order, a model that is not on the planogram is marked on its row.",
+    ],
+    changes: [
+      {
+        type: "improvement",
+        description:
+          "My sales is part of Sales & Returns. Pick one branch, or leave it on all of your branches. The old My sales page opens Sales & Returns.",
+      },
+      {
+        type: "improvement",
+        description:
+          "Sales & Returns lists the model code and the model name in their own columns. The sale amount is the model price. You also see who created the sale, the sale type, the payment type, and the date it was created. A sale still waiting for a serial shows TO-FOLLOW.",
+      },
+      {
+        type: "improvement",
+        description:
+          "When you create an order, each model that is not on the planogram is marked Not on Planogram on that row.",
+      },
+    ],
+  },
+  {
     version: "0.106.0",
     date: "2026-12-07",
     releasedAt: "2026-12-07T17:10:00+08:00",

@@ -286,7 +286,7 @@ describe("workbook header order", () => {
     expect(WORKBOOK_INVENTORY_DETAIL_HEADERS).toHaveLength(26);
   });
 
-  it("keeps the 38 sales columns", () => {
+  it("keeps the sales columns, with SKU and model name separate", () => {
     expectHeaders(WORKBOOK_SALES_HEADERS, [
       "DEALER NAME",
       "BRANCH NAME",
@@ -295,12 +295,13 @@ describe("workbook header order", () => {
       "DATE",
       "CUSTOMER NAME",
       "PS NAME",
+      "SKU",
       "MODEL",
       "SERIAL NUMBER",
       "SI/TRANS NO.",
       "INFO SLIP/VSO/RR RELEASED",
       "RR RECEIVE/DELIVER",
-      "SALE AMOUNT (MANUAL INPUT)",
+      "SALE AMOUNT",
       "MODEL PRICE (PRICELIST)",
       "PAYMENT TYPE",
       "PACKAGE",
@@ -316,7 +317,7 @@ describe("workbook header order", () => {
       "CUSTOMER DELIVERY METHOD",
       ...ORG_HEADERS,
     ]);
-    expect(WORKBOOK_SALES_HEADERS).toHaveLength(38);
+    expect(WORKBOOK_SALES_HEADERS).toHaveLength(39);
   });
 
   it("keeps the 16 transfer columns", () => {

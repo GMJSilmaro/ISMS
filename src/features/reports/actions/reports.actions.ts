@@ -143,9 +143,17 @@ export async function exportTransferReportCsvAction(input?: {
   };
 }
 
-export async function exportSalesReportCsvAction(input?: { from?: string; to?: string }) {
+export async function exportSalesReportCsvAction(input?: {
+  from?: string;
+  to?: string;
+  branchId?: string;
+}) {
   const session = await requireAnyPermission([...SALES_REPORT_ACCESS]);
-  const branchIds = await resolveReportBranchIds(session);
+  const branchIds = narrowBranchScope(
+    await resolveReportBranchIds(session),
+    input?.branchId?.trim() || undefined,
+  );
+  if (branchIds === null) return { error: "Branch is outside your assigned area" as const };
 
   const csv = await salesReportService.generateCsv(session.user.tenantId, {
     from: input?.from ? new Date(input.from) : undefined,
@@ -196,6 +204,12 @@ async function listScopedBranchOptions(session: AppSession) {
 /** Branch filter choices for Order summary and Daily stock. */
 export async function listReportBranchOptionsAction() {
   const session = await requireAnyPermission([...REPORT_ACCESS]);
+  return listScopedBranchOptions(session);
+}
+
+/** Branch filter for Sales & Returns. Includes people who can create a sale. */
+export async function listSalesReportBranchOptionsAction() {
+  const session = await requireAnyPermission([...SALES_REPORT_ACCESS]);
   return listScopedBranchOptions(session);
 }
 

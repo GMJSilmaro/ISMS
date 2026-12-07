@@ -1103,7 +1103,7 @@ interface OrderReviewButtonProps {
 
 function orderLineSummary(detail: OrderRow["details"][number]): string {
   const label = `${detail.model.skuCode}×${detail.quantity}`;
-  return detail.onPlanogram === false ? `${label} (Not on shelf)` : label;
+  return detail.onPlanogram === false ? `${label} (Not on Planogram)` : label;
 }
 
 function OrderLinesCell({ details }: { details: OrderRow["details"] }) {
@@ -1120,7 +1120,7 @@ function OrderLinesCell({ details }: { details: OrderRow["details"] }) {
               variant="outline"
               className="ml-1 border-amber-200 bg-amber-50 px-1.5 py-0 align-middle font-normal text-amber-800"
             >
-              Not on shelf
+              Not on Planogram
             </Badge>
           ) : null}
         </span>
