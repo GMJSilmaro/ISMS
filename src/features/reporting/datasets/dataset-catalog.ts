@@ -78,6 +78,7 @@ export const DATASET_CATALOG = {
       str("branch", "Branch"),
       str("brand", "Brand"),
       str("soNumber", "SO"),
+      str("sapDocument", "SAP DOCUMENT ITR/SO"),
       str("skuCode", "SKU"),
       num("orderedQty", "Ordered Qty"),
       num("approvedQty", "Approved Qty"),

@@ -2941,6 +2941,9 @@ model StockCountLine {
   status             StockCountLineStatus @default(pending)
   countedAt          DateTime?            @map("counted_at")
   countedById        String?              @map("counted_by_id")
+  /// Status code from the uploaded P-Count file. Null when the unit was not in the file.
+  /// Upload stores this only. It does not change the unit's inventory status.
+  countedStatusCode  String?              @map("counted_status_code")
   notes              String?
 
   session         StockCountSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
@@ -3145,6 +3148,7 @@ model CompetitorObservation {
   competitorModelId String?  @map("competitor_model_id")
   brandName         String?  @map("brand_name")
   modelName         String?  @map("model_name")
+  category          String?  @db.VarChar(120)
   price             Decimal? @db.Decimal(12, 2)
   promotion         String?  @db.VarChar(255)
   notes             String?  @db.Text

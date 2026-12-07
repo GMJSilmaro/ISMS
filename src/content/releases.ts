@@ -68,6 +68,84 @@ export interface ReleaseNote {
 
 export const RELEASES: ReleaseNote[] = [
   {
+    version: "0.102.3",
+    date: "2026-12-07",
+    releasedAt: "2026-12-07T11:00:00+08:00",
+    title: "P-Count from your spreadsheet",
+    highlights: [
+      "Start a P-Count from a spreadsheet you already have.",
+      "The filled count and the variance file cover the whole branch, with remarks that name the real status.",
+      "Downloads line up with the model code, and Processed Orders includes the SAP document number.",
+    ],
+    changes: [
+      {
+        type: "feature",
+        description:
+          "You can upload a P-Count from Excel or CSV, not only the sheet downloaded from Monthly SIR.",
+      },
+      {
+        type: "feature",
+        description: "Processed Orders shows the SAP ITR or SO number.",
+      },
+      {
+        type: "improvement",
+        description:
+          "The filled P-Count and the variance file list every unit at the branch together with the units on the uploaded file.",
+      },
+      {
+        type: "improvement",
+        description:
+          "Remarks name the real status, such as IN FILE NOT IN DEF and IN FILE NOT IN DU.",
+      },
+      {
+        type: "improvement",
+        description: "The blank template shows the branch name.",
+      },
+      {
+        type: "improvement",
+        description:
+          "Downloaded reports show the model code, not the long description.",
+      },
+      {
+        type: "fix",
+        description:
+          "The system status on the sheet stays the status in ISMS. The P-Count column shows the status from the file.",
+      },
+    ],
+  },
+  {
+    version: "0.102.2",
+    date: "2026-12-07",
+    releasedAt: "2026-12-07T10:00:00+08:00",
+    title: "Market Survey stays on your branches",
+    highlights: [
+      "Log a category with each competitor price, saved in capital letters.",
+      "Market Survey shows only the branches assigned to your account.",
+    ],
+    changes: [
+      {
+        type: "feature",
+        description:
+          "Each market observation has a category. It is stored in capital letters and appears in the list and the downloaded report.",
+      },
+      {
+        type: "improvement",
+        description:
+          "Brand, model, and price are required. Type the model in capital letters. Promotion and notes stay optional.",
+      },
+      {
+        type: "improvement",
+        description:
+          "Competitor brands are a brand list only. Observations already saved still show their model name.",
+      },
+      {
+        type: "fix",
+        description:
+          "Market Survey, its totals, and the branch filter no longer open every branch when you can log observations. With no branches assigned, the list is empty. People who manage branches still see every branch.",
+      },
+    ],
+  },
+  {
     version: "0.102.1",
     date: "2026-12-06",
     releasedAt: "2026-12-06T15:55:00+08:00",

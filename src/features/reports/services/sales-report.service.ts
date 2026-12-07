@@ -1,5 +1,6 @@
 import { returnRequestAppliesToLine } from "@/features/sales/constants/return-history-status";
 import { WORKBOOK_SALES_HEADERS } from "@/features/reports/constants/report-headers";
+import { reportModelName } from "@/features/reports/lib/report-display";
 import {
   emptyReportOrgColumns,
   loadReportOrgColumns,
@@ -253,7 +254,7 @@ export const salesReportService = {
         formatDate(saleDate),
         sale.customerName ?? "",
         personName(sale.createdBy),
-        detail.model?.name || detail.model?.skuCode || "",
+        reportModelName(detail.model),
         detail.serialNumber?.serialNo ?? "",
         sale.siTrans ?? "",
         sale.infoSlipVsoRrReleased ?? "",

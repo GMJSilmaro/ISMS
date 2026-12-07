@@ -250,6 +250,7 @@ describe("workbook header order", () => {
       "BRANCH NAME",
       "BRAND",
       "SO",
+      "SAP DOCUMENT ITR/SO",
       "MODEL",
       "BRANCH ORDER",
       "APPROVED QTY",
@@ -542,6 +543,8 @@ describe("transfer workbook rows", () => {
     expect(rows[1]).toHaveLength(WORKBOOK_TRANSFER_HEADERS.length);
     expect(rows[0]?.[5]).toBe("TR-9");
     expect(rows[1]?.[5]).toBe("TR-9");
+    expect(rows[0]?.[6]).toBe("SKU-A");
+    expect(rows[1]?.[6]).toBe("SKU-A");
     expect(rows[0]?.[7]).toBe("SN-1");
     expect(rows[1]?.[7]).toBe("SN-2");
     expect(rows[0]?.[12]).toBe("Ben Cruz");
