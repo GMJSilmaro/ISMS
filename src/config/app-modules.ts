@@ -329,8 +329,11 @@ export const appModules: AppModule[] = [
     navPermission: "pullouts.view",
     area: "Inventory",
     description:
-      "Opens Pull-outs in Inventory. Create, Approve, and Manage cover new pull-outs, approval, and sending.",
-    actions: permissionActions("view", "create", "approve", "manage"),
+      "Opens Pull-outs in Inventory. Create, Approve, and Manage cover new pull-outs, approval, and sending. Print shows the Return Slip.",
+    actions: [
+      ...permissionActions("view", "create", "approve", "manage"),
+      { value: "print", label: "Print Return Slip" },
+    ],
   },
   {
     id: "service_centers_inventory",
