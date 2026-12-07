@@ -229,7 +229,7 @@ export function BranchInventoryAllBranchesScreen({
               branchId: row.original.branch.id,
             })}
           >
-            Open branch →
+            Open<span className="hidden md:inline"> branch</span> →
           </V2TealLink>
         ),
         meta: { align: "end", mobile: "primary" },
@@ -255,7 +255,7 @@ export function BranchInventoryAllBranchesScreen({
         subtitle="Browse stock across all branches. Open a branch to explore models and individual units."
       />
 
-      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <V2MetricCard
           variant="white"
           label="Total inventory"
@@ -305,7 +305,7 @@ export function BranchInventoryAllBranchesScreen({
         stickyHeader
         chrome="card"
         className="overflow-x-auto"
-        tableClassName="min-w-[56rem]"
+        tableClassName="md:min-w-[56rem]"
         search={{
           value: query,
           onChange: setQuery,
