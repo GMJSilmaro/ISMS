@@ -44,6 +44,8 @@ import {
   useLogisticsListProgressView,
 } from "@/app/(app)/logistics/_components/logistics-list-view-switch";
 import { matchesTableSearch } from "@/utils/match-table-search";
+import { parseDateRangeFilter } from "@/utils/date-range-filter";
+import { manilaDateTime } from "@/features/orders/utils/manila-calendar";
 
 interface StatusCodeRef {
   id: string;
@@ -68,7 +70,12 @@ interface DeliveryRow {
   drDate: Date | string | null;
   statusCode: StatusCodeRef;
   branch: { name: string };
-  order: { orderNumber: string; sapDocType: OrderSapDocType | null } | null;
+  order: {
+    orderNumber: string;
+    sapDocType: OrderSapDocType | null;
+    /** Supply Planning's final approval (SO date for orders imported from SAP). */
+    processedAt: Date | string | null;
+  } | null;
   /** Reject requests, newest first. */
   returnRequests: LatestDeliveryReturn[];
 }
@@ -88,7 +95,14 @@ function sapDocNo(row: DeliveryRow): string | null {
   return formatSapDocNo(row.sapDocNo, row.order?.sapDocType);
 }
 
-type DeliverySortField = "deliveryNo" | "orderNumber" | "branch" | "status";
+/** Manila date and time of the SP approval; "—" for deliveries with no approved order. */
+function formatSpApproved(value: Date | string | null | undefined): string {
+  if (!value) return "—";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "—" : manilaDateTime(date).dateTime;
+}
+
+type DeliverySortField = "deliveryNo" | "orderNumber" | "spApprovedAt" | "branch" | "status";
 type DeliverySortDir = "asc" | "desc";
 
 export function DeliveriesPanel({
@@ -101,6 +115,10 @@ export function DeliveriesPanel({
   const router = useRouter();
   const searchParams = useSearchParams();
   const statusFilter = searchParams.get("status");
+  const dateRange = useMemo(
+    () => parseDateRangeFilter({ from: searchParams.get("from"), to: searchParams.get("to") }),
+    [searchParams],
+  );
   const [progressView] = useLogisticsListProgressView();
   const [query, setQuery] = useState("");
   const pageSize = parseTablePageSize(deliveries.limit);
@@ -119,6 +137,7 @@ export function DeliveriesPanel({
         sort ? sortDir : undefined,
         undefined,
         statusFilter,
+        dateRange,
       ),
     );
   }
@@ -134,6 +153,7 @@ export function DeliveriesPanel({
         next.dir,
         undefined,
         statusFilter,
+        dateRange,
       ),
     );
   }
@@ -233,6 +253,13 @@ export function DeliveriesPanel({
         enableSorting: true,
         cell: ({ row }) => row.original.order?.orderNumber ?? "—",
       }),
+      deliveryColumn.accessor((row) => row.order?.processedAt ?? "", {
+        id: "spApprovedAt",
+        header: "SP approved",
+        enableSorting: true,
+        cell: ({ row }) => formatSpApproved(row.original.order?.processedAt),
+        meta: { className: "whitespace-nowrap tabular-nums" },
+      }),
       deliveryColumn.accessor((row) => row.branch.name, {
         id: "branch",
         header: "Branch",
@@ -272,6 +299,7 @@ export function DeliveriesPanel({
       "deliveryNo",
       "progress",
       "orderNumber",
+      "spApprovedAt",
       "branch",
       "status",
       "return",
@@ -315,6 +343,7 @@ export function DeliveriesPanel({
             sort ? sortDir : undefined,
             undefined,
             statusFilter,
+            dateRange,
           ),
       }}
       pageSize={{ value: pageSize, onChange: handlePageSizeChange }}

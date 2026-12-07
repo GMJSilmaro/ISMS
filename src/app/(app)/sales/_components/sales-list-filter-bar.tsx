@@ -1,36 +1,16 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useCallback, useTransition } from "react";
 
+import { DateRangeFilterFields } from "@/components/data-table/date-range-filter-fields";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import {
   hasSalesDateFilter,
-  matchSalesPeriodPreset,
-  salesPeriodRange,
   type SalesListFilters,
-  type SalesPeriodPreset,
 } from "@/features/sales/utils/sales-list-filters";
-
-type PeriodChoice = "ALL" | SalesPeriodPreset | "CUSTOM";
-
-/** Typing a date passes through partial values (year 0002…); wait for a pause. */
-const DATE_INPUT_DEBOUNCE_MS = 500;
-
-const PERIOD_CHOICES: ReadonlyArray<{ value: PeriodChoice; label: string }> = [
-  { value: "ALL", label: "All dates" },
-  { value: "THIS_MONTH", label: "This month" },
-  { value: "LAST_MONTH", label: "Last month" },
-  { value: "CUSTOM", label: "Custom" },
-];
-
-function periodChoiceFor(filters: SalesListFilters): PeriodChoice {
-  if (!hasSalesDateFilter(filters)) return "ALL";
-  return matchSalesPeriodPreset(filters) ?? "CUSTOM";
-}
+import type { DateRangeFilter } from "@/utils/date-range-filter";
 
 interface SalesListFilterBarProps {
   /** Applied filters, already parsed from the address bar. */
@@ -48,23 +28,8 @@ export function SalesListFilterBar({ filters, branches }: SalesListFilterBarProp
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [pending, startTransition] = useTransition();
-  const appliedChoice = periodChoiceFor(filters);
-  const [customOpen, setCustomOpen] = useState(appliedChoice === "CUSTOM");
-  // "Custom" opens the date boxes before any date is applied, and keeps them open over a preset.
-  const activeChoice: PeriodChoice = customOpen ? "CUSTOM" : appliedChoice;
   const showBranch = branches != null && branches.length > 1;
   const anyFilter = hasSalesDateFilter(filters) || Boolean(filters.branch);
-
-  const appliedFrom = filters.from ?? "";
-  const appliedTo = filters.to ?? "";
-  const appliedDatesKey = `${appliedFrom}|${appliedTo}`;
-  const [draftDates, setDraftDates] = useState({ from: appliedFrom, to: appliedTo });
-  const [draftDatesKey, setDraftDatesKey] = useState(appliedDatesKey);
-  if (draftDatesKey !== appliedDatesKey) {
-    // The address changed (preset, clear, back): show the applied dates.
-    setDraftDatesKey(appliedDatesKey);
-    setDraftDates({ from: appliedFrom, to: appliedTo });
-  }
 
   const apply = useCallback(
     (next: SalesListFilters) => {
@@ -83,30 +48,11 @@ export function SalesListFilterBar({ filters, branches }: SalesListFilterBarProp
     [pathname, router, searchParams],
   );
 
-  useEffect(() => {
-    if (draftDates.from === appliedFrom && draftDates.to === appliedTo) return;
-    const handle = window.setTimeout(() => {
-      apply({
-        branch: filters.branch,
-        from: draftDates.from || undefined,
-        to: draftDates.to || undefined,
-      });
-    }, DATE_INPUT_DEBOUNCE_MS);
-    return () => window.clearTimeout(handle);
-  }, [apply, appliedFrom, appliedTo, draftDates, filters.branch]);
-
-  function choosePeriod(choice: PeriodChoice) {
-    if (choice === "CUSTOM") {
-      setCustomOpen(true);
-      return;
-    }
-    setCustomOpen(false);
-    if (choice === "ALL") {
-      apply({ branch: filters.branch });
-      return;
-    }
-    apply({ branch: filters.branch, ...salesPeriodRange(choice) });
-  }
+  const branch = filters.branch;
+  const applyDates = useCallback(
+    (range: DateRangeFilter) => apply({ branch, ...range }),
+    [apply, branch],
+  );
 
   return (
     <section
@@ -114,58 +60,13 @@ export function SalesListFilterBar({ filters, branches }: SalesListFilterBarProp
       aria-busy={pending}
       className="flex flex-col gap-4 rounded-xl border bg-card p-4 shadow-sm lg:flex-row lg:flex-wrap lg:items-end"
     >
-      <fieldset className="space-y-2">
-        <legend className="text-sm font-medium">Transaction date</legend>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Date period">
-          {PERIOD_CHOICES.map((choice) => (
-            <Button
-              key={choice.value}
-              type="button"
-              size="sm"
-              variant={activeChoice === choice.value ? "default" : "outline"}
-              aria-pressed={activeChoice === choice.value}
-              className="max-sm:h-11"
-              disabled={pending}
-              onClick={() => choosePeriod(choice.value)}
-            >
-              {choice.label}
-            </Button>
-          ))}
-        </div>
-      </fieldset>
-
-      {activeChoice === "CUSTOM" ? (
-        <div className="grid grid-cols-2 gap-3 sm:max-w-sm">
-          <div className="space-y-2">
-            <Label htmlFor="sales-filter-from">From</Label>
-            <Input
-              id="sales-filter-from"
-              type="date"
-              className="max-sm:h-11"
-              value={draftDates.from}
-              max={draftDates.to || undefined}
-              onChange={(event) => {
-                const from = event.target.value;
-                setDraftDates((current) => ({ ...current, from }));
-              }}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="sales-filter-to">To</Label>
-            <Input
-              id="sales-filter-to"
-              type="date"
-              className="max-sm:h-11"
-              value={draftDates.to}
-              min={draftDates.from || undefined}
-              onChange={(event) => {
-                const to = event.target.value;
-                setDraftDates((current) => ({ ...current, to }));
-              }}
-            />
-          </div>
-        </div>
-      ) : null}
+      <DateRangeFilterFields
+        legend="Transaction date"
+        idPrefix="sales-filter"
+        value={{ from: filters.from, to: filters.to }}
+        onChange={applyDates}
+        disabled={pending}
+      />
 
       {showBranch ? (
         <div className="w-full sm:max-w-xs">
@@ -190,10 +91,7 @@ export function SalesListFilterBar({ filters, branches }: SalesListFilterBarProp
           variant="ghost"
           className="self-start max-sm:h-11 lg:self-end"
           disabled={pending}
-          onClick={() => {
-            setCustomOpen(false);
-            apply({});
-          }}
+          onClick={() => apply({})}
         >
           Clear filters
         </Button>
