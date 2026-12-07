@@ -144,7 +144,7 @@ describe("pull-outs permission module", () => {
       "inventory.monthly_sir.upload_slots",
     ]);
     expect(groups.find((group) => group.moduleName === "Branch inventory")?.description).toBe(
-      "Opens branch Inventory. Approve defect reports decides defects for branches in the person's area of responsibility.",
+      "Opens branch Inventory. Approve defect reports decides defects for branches in the person's area of responsibility. Change to stock returns one defective unit to stock for a branch in that area.",
     );
 
     const monthlySir = flattenNavLinks(

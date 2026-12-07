@@ -34,15 +34,15 @@ export function useDefectReportPicture(
   branchInventoryId: string | null,
   scope: "open" | "latest",
 ): DefectPictureState {
-  const [state, setState] = useState<DefectPictureState>({ status: "idle" });
+  // State is set only from the request callbacks; idle and loading are derived
+  // from whether the settled result belongs to the current request key.
+  const requestKey = branchInventoryId ? `${scope}:${branchInventoryId}` : null;
+  const [settled, setSettled] = useState<{ key: string; state: DefectPictureState } | null>(null);
 
   useEffect(() => {
-    if (!branchInventoryId) {
-      setState((current) => (current.status === "idle" ? current : { status: "idle" }));
-      return;
-    }
+    if (!branchInventoryId || !requestKey) return;
     let cancelled = false;
-    setState({ status: "loading" });
+    const setState = (state: DefectPictureState) => setSettled({ key: requestKey, state });
     const request =
       scope === "open"
         ? getOpenDefectReportForInventoryAction(branchInventoryId)
@@ -63,9 +63,11 @@ export function useDefectReportPicture(
     return () => {
       cancelled = true;
     };
-  }, [branchInventoryId, scope]);
+  }, [branchInventoryId, scope, requestKey]);
 
-  return state;
+  if (!requestKey) return { status: "idle" };
+  if (settled?.key !== requestKey) return { status: "loading" };
+  return settled.state;
 }
 
 export function DefectPictureList({ state }: { state: DefectPictureState }) {

@@ -44,8 +44,8 @@ export function DefectPhotoPicker({
     setUploading(true);
     const result = await uploadDefectReportPhotoDraftAction(formData);
     setUploading(false);
-    if (!result || !("success" in result)) {
-      toast.error(result && "error" in result ? result.error : "Failed to upload photo");
+    if (!result?.success) {
+      toast.error(result?.error ?? "Failed to upload photo");
       return;
     }
     onPhotosChange([...photos, ...result.photos].slice(0, MAX_DEFECT_PHOTOS));
