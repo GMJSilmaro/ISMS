@@ -4,7 +4,7 @@ import { DrNoText } from "@/app/(app)/logistics/_components/dr-no-text";
 import { createColumnHelper } from "@tanstack/react-table";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import { formatInventoryDrDate } from "@/app/(app)/inventory/_components/inventory-list-format";
 import { StatusCodeBadge } from "@/features/reason-status/components/status-code-badge";
@@ -44,7 +44,11 @@ import {
   useLogisticsListProgressView,
 } from "@/app/(app)/logistics/_components/logistics-list-view-switch";
 import { matchesTableSearch } from "@/utils/match-table-search";
-import { parseDateRangeFilter } from "@/utils/date-range-filter";
+import { parseDateRangeFilter, type DateRangeFilter } from "@/utils/date-range-filter";
+import { TableDateRangeFilter } from "@/components/data-table/table-date-range-filter";
+import { useUrlFilterParams } from "@/components/data-table/use-url-filter-params";
+import { SearchableSelect } from "@/components/ui/searchable-select";
+import { KPI_STATUS_PARAM } from "@/lib/kpi-cards";
 import { manilaDateTime } from "@/features/orders/utils/manila-calendar";
 
 interface StatusCodeRef {
@@ -120,6 +124,11 @@ export function DeliveriesPanel({
     [searchParams],
   );
   const [progressView] = useLogisticsListProgressView();
+  const { apply: applyFilters, pending: filtering } = useUrlFilterParams();
+  const applySpApproved = useCallback(
+    (range: DateRangeFilter) => applyFilters({ from: range.from, to: range.to }),
+    [applyFilters],
+  );
   const [query, setQuery] = useState("");
   const pageSize = parseTablePageSize(deliveries.limit);
   const sort = (searchParams.get("sort") ?? initialSort) || "";
@@ -323,6 +332,36 @@ export function DeliveriesPanel({
       }}
       stickyHeader
       search={{ value: query, onChange: setQuery, placeholder: "Search deliveries…", suggestions }}
+      searchTrailing={
+        // SP approval date and status narrow the cards and the table together (`?from=&to=&status=`).
+        <div
+          className="flex w-full flex-wrap items-center gap-2 sm:w-auto"
+          aria-busy={filtering}
+        >
+          <TableDateRangeFilter
+            label="SP approved"
+            idPrefix="deliveries-sp-approved"
+            value={dateRange}
+            onChange={applySpApproved}
+            disabled={filtering}
+          />
+          <SearchableSelect
+            id="deliveries-status-filter"
+            ariaLabel="Status"
+            options={workflowStatuses.map((option) => ({ id: option.code, label: option.name }))}
+            value={statusFilter ?? ""}
+            onChange={(code) => applyFilters({ [KPI_STATUS_PARAM]: code || undefined })}
+            placeholder="All statuses"
+            searchPlaceholder="Search status…"
+            emptyMessage="No status matches."
+            allowClear
+            disabled={filtering}
+            side="top"
+            align="end"
+            className="min-w-0 flex-1 basis-36 sm:w-44 sm:flex-none"
+          />
+        </div>
+      }
       toolbarActions={
         <>
           {canCheckSap ? <CheckSapNowButton /> : null}

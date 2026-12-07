@@ -11,7 +11,6 @@ import { DeliveryKpisStrip } from "@/features/logistics/components/delivery-kpis
 import { parseTablePageSize } from "@/components/data-table/table-page-size";
 import { requireAnyPermission } from "@/lib/auth/permissions";
 import { SectionPageLead } from "@/components/navigation/section-page-lead";
-import { DeliveriesFilterBar } from "@/app/(app)/logistics/_components/deliveries-filter-bar";
 import { DeliveriesPanel } from "@/app/(app)/logistics/_components/deliveries-panel";
 import {
   LOGISTICS_DELIVERIES_PATH,
@@ -61,11 +60,6 @@ export default async function DeliveriesPage({ searchParams }: DeliveriesPagePro
       <SectionPageLead>
         After Supply Planning approves, a delivery opens. Dispatch happens in SAP with Copy To (ITR to an Inventory Transfer, SO to a Delivery); ISMS picks it up within about 10 minutes and the branch accepts the units into stock.
       </SectionPageLead>
-      <DeliveriesFilterBar
-        spApproved={spApproved}
-        status={status}
-        workflowStatuses={workflowStatuses}
-      />
       <DeliveryKpisStrip
         kpis={kpis}
         filter={{

@@ -39,7 +39,6 @@ import { SALES_MODULE_GUIDE } from "@/content/module-guides/sales";
 import { SALES_PAGE_TUTORIAL } from "@/content/page-tutorials/sales";
 import { SC_SALES_PAGE_TUTORIAL } from "@/content/page-tutorials/service-center-ops";
 import { PageHeader } from "@/app/(app)/_components/page-header";
-import { SalesListFilterBar } from "@/app/(app)/sales/_components/sales-list-filter-bar";
 import { SalesPageTabs } from "@/app/(app)/sales/_components/sales-page-tabs";
 import { SalesTable } from "@/app/(app)/sales/_components/sales-table";
 import { ScSalesSourceProvider } from "@/app/(app)/sales/_components/sc-sales-source";
@@ -143,6 +142,7 @@ export default async function SalesPage({ searchParams }: SalesPageProps) {
           : SALES_LIST_DEFAULT_SORT_DIR
       }
       searchQuery={q ?? ""}
+      branchOptions={branchOptions}
     />
   );
 
@@ -166,7 +166,6 @@ export default async function SalesPage({ searchParams }: SalesPageProps) {
       />
       <ModuleGuide {...SALES_MODULE_GUIDE} />
       <SalesPageTabs activeTab={tab} allowedTabs={allowedTabs}>
-        <SalesListFilterBar key={tab} filters={filters} branches={branchOptions} />
         <SalesKpisStrip
           kpis={kpis}
           status={status}

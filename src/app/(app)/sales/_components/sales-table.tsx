@@ -10,6 +10,7 @@ import {
   type CancelReturnTarget,
 } from "@/app/(app)/sales/_components/cancel-return-dialog";
 import { EditSaleHeaderDialog } from "@/app/(app)/sales/_components/edit-sale-header-dialog";
+import { SalesTableFilters } from "@/app/(app)/sales/_components/sales-table-filters";
 import { EditSaleSerialDialog } from "@/app/(app)/sales/_components/edit-sale-serial-dialog";
 import { ProcessReturnDialog } from "@/app/(app)/sales/_components/process-return-dialog";
 import {
@@ -135,6 +136,8 @@ interface SalesTableProps {
   initialSortDir?: string;
   /** Committed `?q=` value. The box stays local until the address updates. */
   searchQuery?: string;
+  /** Branch filter choices; null hides it (Service Center tab). */
+  branchOptions?: ReadonlyArray<{ id: string; name: string }> | null;
 }
 
 const SEARCH_DEBOUNCE_MS = 300;
@@ -232,6 +235,7 @@ export function SalesTable({
   initialSort = SALES_LIST_DEFAULT_SORT,
   initialSortDir = SALES_LIST_DEFAULT_SORT_DIR,
   searchQuery = "",
+  branchOptions = null,
 }: SalesTableProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -690,6 +694,7 @@ export function SalesTable({
           placeholder: "Search sales…",
           suggestions,
         }}
+        searchTrailing={<SalesTableFilters filters={listFilters} branches={branchOptions} />}
         pagination={{
           total: result.total,
           page: result.page,
