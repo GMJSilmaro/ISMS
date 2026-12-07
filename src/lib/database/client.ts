@@ -12,11 +12,7 @@ const globalForPrisma = globalThis as unknown as {
  * Next keeps `globalThis.prisma` across hot reload, so a migration applied
  * while `pnpm run dev` is up would otherwise keep querying the old client.
  */
-<<<<<<< Updated upstream
-const prismaSchemaStamp = "20261207103000_stock_count_line_counted_status";
-=======
-const prismaSchemaStamp = "20261207120000_guides";
->>>>>>> Stashed changes
+const prismaSchemaStamp = "20261207120000_sap_scheduled_checks";
 
 if (globalForPrisma.prismaSchemaStamp !== prismaSchemaStamp) {
   void globalForPrisma.prisma?.$disconnect();

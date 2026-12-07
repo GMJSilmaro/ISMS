@@ -2,11 +2,7 @@
 
 Single Next.js 16 SaaS app: **ISO-aligned security management** (policies, RBAC) plus **BRS inventory operations** (planning, orders, logistics, sales, SAP integration).
 
-<<<<<<< Updated upstream
-**Current version:** `0.102.3`
-=======
 **Current version:** `0.103.0`
->>>>>>> Stashed changes
 
 ## Stack
 

@@ -68,7 +68,24 @@ export interface ReleaseNote {
 
 export const RELEASES: ReleaseNote[] = [
   {
-<<<<<<< Updated upstream
+    version: "0.103.0",
+    date: "2026-12-07",
+    releasedAt: "2026-12-07T12:21:00+08:00",
+    title: "Guides on Profile Settings",
+    highlights: ["Profile Settings now includes guides."],
+    changes: [
+      {
+        type: "feature",
+        description: "Open a guide to watch a video or follow a link.",
+      },
+      {
+        type: "feature",
+        description:
+          "Add a video or a link, change it, or remove it. An administrator decides who can change guides and who can only open them.",
+      },
+    ],
+  },
+  {
     version: "0.102.3",
     date: "2026-12-07",
     releasedAt: "2026-12-07T11:00:00+08:00",
@@ -143,22 +160,6 @@ export const RELEASES: ReleaseNote[] = [
         type: "fix",
         description:
           "Market Survey, its totals, and the branch filter no longer open every branch when you can log observations. With no branches assigned, the list is empty. People who manage branches still see every branch.",
-=======
-    version: "0.103.0",
-    date: "2026-12-07",
-    releasedAt: "2026-12-07T12:21:00+08:00",
-    title: "Guides on Profile Settings",
-    highlights: ["Profile Settings now includes guides."],
-    changes: [
-      {
-        type: "feature",
-        description: "Open a guide to watch a video or follow a link.",
-      },
-      {
-        type: "feature",
-        description:
-          "Add a video or a link, change it, or remove it. An administrator decides who can change guides and who can only open them.",
->>>>>>> Stashed changes
       },
     ],
   },
