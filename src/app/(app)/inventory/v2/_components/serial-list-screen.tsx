@@ -5,10 +5,8 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
-import {
-  createInventorySerialColumns,
-  InventorySerialIdentity,
-} from "@/app/(app)/inventory/_components/inventory-serial-columns";
+import { createInventorySerialColumns } from "@/app/(app)/inventory/_components/inventory-serial-columns";
+import { InventorySerialIdentity } from "@/app/(app)/inventory/_components/inventory-serial-identity";
 import { branchInventoryV2Href } from "@/app/(app)/inventory/v2/links";
 import { BranchInventoryUnitDrawer } from "@/app/(app)/inventory/v2/_components/unit-drawer";
 import {

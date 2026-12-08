@@ -4,7 +4,7 @@ import "@testing-library/jest-dom";
 import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 
-import { InventorySerialIdentity } from "@/app/(app)/inventory/_components/inventory-serial-columns";
+import { InventorySerialIdentity } from "@/app/(app)/inventory/_components/inventory-serial-identity";
 
 jest.mock("next/link", () => ({
   __esModule: true,
