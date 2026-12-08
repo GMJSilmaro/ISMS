@@ -98,7 +98,15 @@ const SEARCH_DEBOUNCE_MS = 300;
  * Checkbox cells zero their right padding, so the gap lives on the index column.
  * Keep both columns tight — a little inset, not a wide spacer.
  */
-const SELECT_COLUMN_CLASS = "w-0 whitespace-nowrap pl-4 pr-0 max-md:w-11";
+const SELECT_COLUMN_CLASS = "w-11 shrink-0 whitespace-nowrap pl-4 pr-0 md:w-0";
+/**
+ * Phone rows leave table layout so hidden columns cannot steal width.
+ * The serial column is the flexible one; checkbox, status, and the details
+ * chevron stay narrow.
+ */
+const PHONE_SERIAL_TABLE_CLASS =
+  "w-full md:min-w-[48rem] max-md:block max-md:[&_thead]:block max-md:[&_thead]:w-full max-md:[&_tbody]:block max-md:[&_tbody]:w-full max-md:[&_tr]:flex max-md:[&_tr]:w-full max-md:[&_tr]:items-start";
+const SERIAL_COLUMN_CLASS = "min-w-0 max-md:flex-1";
 const INDEX_COLUMN_CLASS =
   "w-0 whitespace-nowrap pl-4 pr-3 text-left tabular-nums text-muted-foreground";
 
@@ -551,7 +559,7 @@ function SerialListBody({
         ...serialSource.meta,
         wrap: true,
         mobile: "primary",
-        className: "min-w-0",
+        className: SERIAL_COLUMN_CLASS,
       },
     };
 
@@ -566,7 +574,7 @@ function SerialListBody({
           meta: {
             ...column.meta,
             mobile: "primary" as const,
-            className: [column.meta?.className, "max-md:w-16"].filter(Boolean).join(" "),
+            className: "shrink-0 whitespace-nowrap",
           },
           cell: ({ row }) => {
             const unread = unreadIdSet.has(row.original.id);
@@ -813,7 +821,7 @@ function SerialListBody({
         stickyHeader
         chrome="card"
         className="overflow-x-auto"
-        tableClassName="w-full max-md:table-fixed md:min-w-[48rem]"
+        tableClassName={PHONE_SERIAL_TABLE_CLASS}
         getRowClassName={getRowClassName}
         search={{
           value: query,

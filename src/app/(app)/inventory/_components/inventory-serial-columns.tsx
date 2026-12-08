@@ -159,16 +159,13 @@ export function InventorySerialIdentity({
   return (
     <span
       className={cn(
-        "flex flex-col items-start gap-0.5 md:inline-flex md:w-auto md:flex-row md:items-center md:gap-1",
-        full ? "w-full min-w-0" : "w-20",
+        "flex min-w-0 max-w-full flex-col gap-0.5 md:inline-flex md:w-auto md:max-w-none md:flex-row md:items-center md:gap-1",
+        full ? "w-full" : "w-20",
       )}
     >
       <Link
         href={`/inventory/serial-numbers/${serialId}`}
-        className={cn(
-          "whitespace-normal break-all font-mono text-primary underline-offset-4 hover:underline md:whitespace-nowrap md:break-normal",
-          full && "block w-full",
-        )}
+        className="min-w-0 max-w-full whitespace-normal font-mono text-primary underline-offset-4 wrap-break-word hover:underline md:whitespace-nowrap md:break-normal"
       >
         {serialNo}
       </Link>
