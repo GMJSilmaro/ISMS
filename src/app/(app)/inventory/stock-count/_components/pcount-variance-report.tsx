@@ -34,6 +34,77 @@ interface PcountVarianceReportProps {
   onRecount: (lineId: string) => void;
 }
 
+function VarianceNotesField({
+  varianceId,
+  lineId,
+  status,
+  savedNotes,
+  pending,
+  recountAllowed,
+  canRecount,
+  onInvestigate,
+  onReject,
+  onRecount,
+}: {
+  varianceId: string;
+  lineId: string | null;
+  status: VarianceRow["status"];
+  savedNotes: string | null;
+  pending: boolean;
+  recountAllowed: boolean;
+  canRecount: boolean;
+  onInvestigate: (varianceId: string, notes: string) => void;
+  onReject: (varianceId: string, notes: string | undefined) => void;
+  onRecount: (lineId: string) => void;
+}) {
+  const [notes, setNotes] = useState("");
+  const canAct = status === "open" || status === "investigating";
+
+  return (
+    <div className="flex flex-col gap-2">
+      {canAct ? (
+        <>
+          <Input
+            placeholder="Investigation notes"
+            value={notes}
+            onChange={(event) => setNotes(event.target.value)}
+          />
+          {status === "open" ? (
+            <Button
+              size="sm"
+              disabled={pending}
+              onClick={() => onInvestigate(varianceId, notes)}
+            >
+              Start investigation
+            </Button>
+          ) : null}
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={pending}
+            onClick={() => onReject(varianceId, notes.length > 0 ? notes : undefined)}
+          >
+            Reject
+          </Button>
+          {lineId && recountAllowed && canRecount ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={pending}
+              onClick={() => onRecount(lineId)}
+            >
+              Recount
+            </Button>
+          ) : null}
+        </>
+      ) : null}
+      {savedNotes ? (
+        <p className="text-xs text-muted-foreground">{savedNotes}</p>
+      ) : null}
+    </div>
+  );
+}
+
 function sapReference(
   variance: VarianceRow,
   sessionStatus: StockCountSessionDetailDto["status"],
@@ -55,7 +126,6 @@ export function PcountVarianceReport({
   onReject,
   onRecount,
 }: PcountVarianceReportProps) {
-  const [investigationNotes, setInvestigationNotes] = useState<Record<string, string>>({});
   const [varianceSelection, setVarianceSelection] = useState<RowSelectionState>({});
   const recountAllowed = PCOUNT_RECOUNT_SESSION_STATUSES.includes(
     sessionStatus as (typeof PCOUNT_RECOUNT_SESSION_STATUSES)[number],
@@ -123,54 +193,20 @@ export function PcountVarianceReport({
         enableSorting: false,
         cell: ({ row }) => {
           const variance = row.original;
-          const notes = investigationNotes[variance.id];
           return (
-            <div className="flex flex-col gap-2">
-              {["open", "investigating"].includes(variance.status) ? (
-                <>
-                  <Input
-                    placeholder="Investigation notes"
-                    value={notes ?? ""}
-                    onChange={(event) =>
-                      setInvestigationNotes((prev) => ({
-                        ...prev,
-                        [variance.id]: event.target.value,
-                      }))
-                    }
-                  />
-                  {variance.status === "open" ? (
-                    <Button
-                      size="sm"
-                      disabled={pending}
-                      onClick={() => onInvestigate(variance.id, notes ?? "")}
-                    >
-                      Start investigation
-                    </Button>
-                  ) : null}
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={pending}
-                    onClick={() => onReject(variance.id, notes)}
-                  >
-                    Reject
-                  </Button>
-                  {variance.line && recountAllowed && canRecount ? (
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      disabled={pending}
-                      onClick={() => onRecount(variance.line!.id)}
-                    >
-                      Recount
-                    </Button>
-                  ) : null}
-                </>
-              ) : null}
-              {variance.investigationNotes ? (
-                <p className="text-xs text-muted-foreground">{variance.investigationNotes}</p>
-              ) : null}
-            </div>
+            <VarianceNotesField
+              key={variance.id}
+              varianceId={variance.id}
+              lineId={variance.line?.id ?? null}
+              status={variance.status}
+              savedNotes={variance.investigationNotes}
+              pending={pending}
+              recountAllowed={recountAllowed}
+              canRecount={canRecount}
+              onInvestigate={onInvestigate}
+              onReject={onReject}
+              onRecount={onRecount}
+            />
           );
         },
         meta: { wrap: true },
@@ -178,7 +214,6 @@ export function PcountVarianceReport({
     ];
     return cols;
   }, [
-    investigationNotes,
     onInvestigate,
     onRecount,
     canRecount,
