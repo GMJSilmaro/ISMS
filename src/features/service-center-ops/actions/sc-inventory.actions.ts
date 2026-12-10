@@ -22,6 +22,7 @@ import { parseTablePageSize } from "@/components/data-table/table-page-size";
 import { requireAnyPermission, requirePermission } from "@/lib/auth/permissions";
 import { prisma } from "@/lib/database/client";
 import { decimalToNumber } from "@/lib/database/decimal";
+import { parseDateRangeFilter } from "@/utils/date-range-filter";
 
 /**
  * Service Center Inventory is read-only: units arrive through deliveries (Check SAP, then
@@ -130,6 +131,8 @@ const unitsInput = z.object({
     .transform((value) => value || undefined),
   locationId: optionalId,
   seriesId: optionalId,
+  from: z.string().max(10).optional(),
+  to: z.string().max(10).optional(),
   q: z
     .string()
     .trim()
@@ -153,6 +156,7 @@ export async function listScInventoryUnitsAction(input: z.input<typeof unitsInpu
       serviceCenterLocationId: filters.locationId,
       seriesId: filters.seriesId,
       q: filters.q,
+      drDate: parseDateRangeFilter(filters),
     },
   );
 

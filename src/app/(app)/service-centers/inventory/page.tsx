@@ -16,6 +16,7 @@ import { ScInventoryCenterScreen } from "@/app/(app)/service-centers/inventory/_
 import { ScInventoryHomeScreen } from "@/app/(app)/service-centers/inventory/_components/sc-inventory-home-screen";
 import { requirePermission } from "@/lib/auth/permissions";
 import { pageMetadata } from "@/lib/shared/seo";
+import { parseDateRangeFilter } from "@/utils/date-range-filter";
 
 export const metadata = pageMetadata(
   "Service center inventory",
@@ -30,6 +31,8 @@ interface PageProps {
     sku?: string;
     location?: string;
     series?: string;
+    from?: string;
+    to?: string;
     page?: string;
     limit?: string;
   }>;
@@ -91,6 +94,7 @@ export default async function ScInventoryPage({ searchParams }: PageProps) {
     ? requestedLocation
     : undefined;
   const sku = param(params.sku);
+  const dates = parseDateRangeFilter({ from: params.from, to: params.to });
 
   const result = await listScInventoryUnitsAction({
     serviceCenterId: center.id,
@@ -101,6 +105,7 @@ export default async function ScInventoryPage({ searchParams }: PageProps) {
     locationId,
     seriesId,
     q,
+    ...dates,
   });
 
   return (
@@ -118,6 +123,7 @@ export default async function ScInventoryPage({ searchParams }: PageProps) {
         statusCodeId={statusCodeId}
         sku={sku}
         locationId={locationId}
+        dates={dates}
         seriesId={seriesId}
         limit={limit}
         seriesSummary={seriesSummary}

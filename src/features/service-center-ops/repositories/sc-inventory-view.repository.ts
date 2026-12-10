@@ -6,6 +6,7 @@ import {
   toPaginatedResult,
   type PaginationInput,
 } from "@/lib/shared/pagination";
+import { dateRangeBounds, type DateRangeFilter } from "@/utils/date-range-filter";
 import { SC_INVENTORY_HIDDEN_STATUS_CODES } from "@/features/service-center-ops/lib/sc-inventory-overview";
 
 /**
@@ -33,6 +34,8 @@ export interface ScInventoryUnitFilters {
   seriesId?: string;
   /** Serial, SKU or model name. */
   q?: string;
+  /** The date Aging counts from: the DR date, else when the unit was placed. */
+  drDate?: DateRangeFilter;
 }
 
 function scopeIds(serviceCenterIds: string[] | null, serviceCenterId?: string): string[] | null {
@@ -68,6 +71,39 @@ function scSentOnPulloutSql(): Prisma.Sql {
       AND scpd.redelivery_delivery_id IS NULL
       AND sci.updated_at <= scp.updated_at
   ))`;
+}
+
+/**
+ * Ids of the units whose Aging date falls in the range. SQL because that date comes from the
+ * latest delivery line only, which a Prisma relation filter cannot express.
+ */
+async function findScIdsByDrDate(
+  tenantId: string,
+  serviceCenterIds: readonly string[],
+  bounds: { gte?: Date; lte?: Date },
+) {
+  const anchor = Prisma.sql`COALESCE((
+    SELECT d.sap_doc_date
+    FROM service_center_delivery_lines l
+    INNER JOIN service_center_deliveries d ON d.id = l.delivery_id
+    WHERE l.serial_number_id = sci.serial_number_id
+      AND d.service_center_id IN (${Prisma.join([...serviceCenterIds])})
+    ORDER BY l.created_at DESC
+    LIMIT 1
+  ), sci.created_at)`;
+  const conditions: Prisma.Sql[] = [
+    Prisma.sql`sci.tenant_id = ${tenantId}`,
+    Prisma.sql`sci.service_center_id IN (${Prisma.join([...serviceCenterIds])})`,
+  ];
+  if (bounds.gte) conditions.push(Prisma.sql`${anchor} >= ${bounds.gte}`);
+  if (bounds.lte) conditions.push(Prisma.sql`${anchor} <= ${bounds.lte}`);
+
+  const rows = await prisma.$queryRaw<{ id: string }[]>`
+    SELECT sci.id
+    FROM service_center_inventories sci
+    WHERE ${Prisma.join(conditions, " AND ")}
+  `;
+  return rows.map((row) => row.id);
 }
 
 /** SC inventory ids of the units sent on a pull-out, for Prisma-built queries. */
@@ -150,11 +186,15 @@ export const scInventoryViewRepository = {
     if (!ids || ids.length === 0) return toPaginatedResult([], 0, page, limit);
 
     const q = filters.q?.trim();
-    const sentIds = await findScSentOnPulloutIds(tenantId, ids);
+    const bounds = dateRangeBounds(filters.drDate);
+    const [sentIds, datedIds] = await Promise.all([
+      findScSentOnPulloutIds(tenantId, ids),
+      bounds ? findScIdsByDrDate(tenantId, ids, bounds) : null,
+    ]);
     const where: Prisma.ServiceCenterInventoryWhereInput = {
       tenantId,
       serviceCenterId: { in: ids },
-      ...(sentIds.length > 0 ? { id: { notIn: sentIds } } : {}),
+      id: { notIn: sentIds, ...(datedIds ? { in: datedIds } : {}) },
       statusCode: { code: { notIn: [...SC_INVENTORY_HIDDEN_STATUS_CODES] } },
       ...(filters.statusCodeId ? { statusCodeId: filters.statusCodeId } : {}),
       ...(filters.serviceCenterLocationId ? { serviceCenterLocationId: filters.serviceCenterLocationId } : {}),
