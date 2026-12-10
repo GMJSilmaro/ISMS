@@ -1,13 +1,16 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import type { StockVarianceStatus } from "@prisma/client";
 import { createColumnHelper, type RowSelectionState } from "@tanstack/react-table";
 
 import {
   STOCK_VARIANCE_STATUS_LABELS,
+  VARIANCE_TYPES,
 } from "@/features/stock-audit/constants/stock-count-workflow";
 import type { StockCountSessionDetailDto } from "@/features/stock-audit/services/stock-count-session-detail";
 import { Badge } from "@/components/ui/badge";
+import { cn } from "@/utils/cn";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -105,6 +108,56 @@ function VarianceNotesField({
   );
 }
 
+const NEUTRAL_BADGE = "border-slate-200 bg-slate-50 text-slate-600";
+
+function varianceTypePresentation(varianceType: string): { label: string; className: string } {
+  switch (varianceType) {
+    case VARIANCE_TYPES.missing:
+      return {
+        label: "Missing",
+        className: "border-rose-200 bg-rose-50 text-rose-800",
+      };
+    case VARIANCE_TYPES.surplus:
+      return {
+        label: "Surplus",
+        className: "border-white-200 bg-white-50 text-white-800",
+      };
+    case VARIANCE_TYPES.status_mismatch:
+      return {
+        label: "Status mismatch",
+        className: "border-violet-200 bg-violet-50 text-violet-800",
+      };
+    default:
+      return {
+        label: varianceType.trim() || "Unknown",
+        className: NEUTRAL_BADGE,
+      };
+  }
+}
+
+function varianceStatusClass(status: StockVarianceStatus, sapDocRef: string | null): string {
+  switch (status) {
+    case "open":
+      return "border-amber-200 bg-amber-50 text-amber-800";
+    case "investigating":
+      return "border-sky-200 bg-sky-50 text-sky-800";
+    case "approved_adjustment":
+      return "border-emerald-200 bg-emerald-50 text-emerald-800";
+    case "rejected":
+      return "border-rose-200 bg-rose-50 text-rose-800";
+    case "sap_handoff":
+      return "border-violet-200 bg-violet-50 text-violet-800";
+    case "closed":
+      return sapDocRef?.trim()
+        ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+        : "border-slate-200 bg-slate-100 text-slate-600";
+    default: {
+      const unreachable: never = status;
+      return unreachable;
+    }
+  }
+}
+
 function sapReference(
   variance: VarianceRow,
   sessionStatus: StockCountSessionDetailDto["status"],
@@ -160,7 +213,14 @@ export function PcountVarianceReport({
         id: "type",
         header: "Variance type",
         enableSorting: true,
-        cell: ({ row }) => row.original.varianceType,
+        cell: ({ row }) => {
+          const type = varianceTypePresentation(row.original.varianceType);
+          return (
+            <Badge variant="outline" className={cn("font-medium", type.className)}>
+              {type.label}
+            </Badge>
+          );
+        },
       }),
       varianceColumn.display({
         id: "description",
@@ -174,7 +234,15 @@ export function PcountVarianceReport({
         header: "Status",
         enableSorting: true,
         cell: ({ row }) => (
-          <Badge variant="outline">{STOCK_VARIANCE_STATUS_LABELS[row.original.status]}</Badge>
+          <Badge
+            variant="outline"
+            className={cn(
+              "font-medium",
+              varianceStatusClass(row.original.status, row.original.sapDocRef),
+            )}
+          >
+            {STOCK_VARIANCE_STATUS_LABELS[row.original.status]}
+          </Badge>
         ),
       }),
       varianceColumn.display({
