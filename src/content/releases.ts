@@ -68,6 +68,33 @@ export interface ReleaseNote {
 
 export const RELEASES: ReleaseNote[] = [
   {
+    version: "0.109.0",
+    date: "2026-12-10",
+    releasedAt: "2026-12-10T15:55:00+08:00",
+    title: "Orders by delivery schedule",
+    highlights: [
+      "Generate Supply Planning and Auto replenish work for a single delivery schedule.",
+      "Team Leader names on the orders list follow the branches that already have orders.",
+    ],
+    changes: [
+      {
+        type: "feature",
+        description:
+          "Supply Planning and Auto replenish can generate work for one delivery schedule, such as F4–Monday. Branches keep that schedule from their delivery setup.",
+      },
+      {
+        type: "improvement",
+        description:
+          "After you choose a delivery schedule in Supply Planning, deliveries per month follow that schedule and cannot be typed over.",
+      },
+      {
+        type: "fix",
+        description:
+          "The Team Leader filter on the orders list shows Team Leader names for branches that have orders, including when the Team Leader is assigned by dealer.",
+      },
+    ],
+  },
+  {
     version: "0.108.0",
     date: "2026-12-10",
     releasedAt: "2026-12-10T13:50:00+08:00",

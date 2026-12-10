@@ -314,7 +314,7 @@ export async function OrdersTypePage({
       : Promise.resolve(null),
     activeTab === "orders"
       ? combinedManualSpecial
-        ? listManualSpecialTeamLeadersAction()
+        ? listManualSpecialTeamLeadersAction(listFilter)
         : listOrderTeamLeadersAction(orderType)
       : Promise.resolve([]),
     activeTab === "orders"

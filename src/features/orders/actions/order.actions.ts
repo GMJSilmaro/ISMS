@@ -213,12 +213,16 @@ export async function listOrderBrandOptionsAction(orderType?: BranchOrderType) {
   return brands.map((brand) => ({ id: brand.id, name: brand.name }));
 }
 
-/** Active Team Leaders for the Orders list filter. */
+/** Team Leaders of branches that have an order in this type's queue. */
 export async function listOrderTeamLeadersAction(orderType?: BranchOrderType) {
   const session = orderType
     ? await requireOrderTypePageAccess(orderType)
     : await requireAnyPermission(anyOrderTypePermissions("view"));
-  return orderService.listTeamLeaderOptions(session.user.tenantId);
+  const queueStatuses = resolveOrderQueueStatuses(orderType, session.user.permissions);
+  return orderService.listTeamLeaderOptions(session.user.tenantId, {
+    orderType,
+    statuses: queueStatuses,
+  });
 }
 
 export async function getOrdersKpisAction(
@@ -255,10 +259,17 @@ export async function getOrdersKpisAction(
   );
 }
 
-/** Active Team Leaders for the combined Manual and Special list. */
-export async function listManualSpecialTeamLeadersAction() {
+/** Team Leaders of branches that have an order on the combined Manual and Special list. */
+export async function listManualSpecialTeamLeadersAction(
+  listFilter: ManualSpecialTypeFilter = "all",
+) {
   const session = await requireManualSpecialListAccess();
-  return orderService.listTeamLeaderOptions(session.user.tenantId);
+  const typeScopes = manualSpecialQueueScopes(
+    session.user.permissions,
+    listFilter,
+    session.user.id,
+  );
+  return orderService.listTeamLeaderOptions(session.user.tenantId, { typeScopes });
 }
 
 export async function listActiveDealersForOrderAction(orderType?: BranchOrderType) {
@@ -331,15 +342,25 @@ export async function listBranchesForOrderAction(
   }
 
   const allowed = branchScope === null ? null : new Set(branchScope);
-  return branches
-    .filter((b) => (allowed ? allowed.has(b.id) : true))
-    .map((b) => ({
+  const visible = branches.filter((b) => (allowed ? allowed.has(b.id) : true));
+  const schedules = await branchRepository.listDeliverySchedulesForBranches(
+    session.user.tenantId,
+    visible.map((b) => b.id),
+  );
+  const scheduleByBranch = new Map(schedules.map((row) => [row.branchId, row]));
+
+  return visible.map((b) => {
+    const schedule = scheduleByBranch.get(b.id);
+    return {
       id: b.id,
       name: b.name,
       sapCode: b.sapCode,
       bpCode: b.bpCode,
       dealerId: b.dealerId,
-    }));
+      frequencyCode: schedule?.frequencyCode.code ?? null,
+      deliveryDays: schedule?.deliveryDays ?? [],
+    };
+  });
 }
 
 /**
