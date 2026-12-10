@@ -58,21 +58,26 @@ const optionalId = z
   .optional()
   .transform((value) => value || undefined);
 
+const optionalDate = z.string().max(10).optional();
+
 const overviewInput = z.object({
   serviceCenterId: optionalId,
   seriesId: optionalId,
+  from: optionalDate,
+  to: optionalDate,
 });
 
 /**
  * Cards, per-center rows, status strip and series panel. With a center, everything is for
  * that center only (and only if it is in the user's scope).
  */
-export async function getScInventoryOverviewAction(input?: { serviceCenterId?: string; seriesId?: string }) {
+export async function getScInventoryOverviewAction(input?: z.input<typeof overviewInput>) {
   const { tenantId, scopedIds } = await scInventorySession();
-  const { serviceCenterId, seriesId } = overviewInput.parse(input ?? {});
+  const { serviceCenterId, seriesId, from, to } = overviewInput.parse(input ?? {});
+  const drDate = parseDateRangeFilter({ from, to });
 
   const [rows, centers, statusOptions] = await Promise.all([
-    scInventoryViewRepository.aggregate(tenantId, scopedIds, { serviceCenterId, seriesId }),
+    scInventoryViewRepository.aggregate(tenantId, scopedIds, { serviceCenterId, seriesId, drDate }),
     // A center filter is honored only inside scope, same as the aggregate.
     serviceCenterId && scopedIds && !scopedIds.includes(serviceCenterId)
       ? Promise.resolve([])
@@ -131,8 +136,8 @@ const unitsInput = z.object({
     .transform((value) => value || undefined),
   locationId: optionalId,
   seriesId: optionalId,
-  from: z.string().max(10).optional(),
-  to: z.string().max(10).optional(),
+  from: optionalDate,
+  to: optionalDate,
   q: z
     .string()
     .trim()

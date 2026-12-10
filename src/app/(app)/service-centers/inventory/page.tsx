@@ -51,7 +51,10 @@ export default async function ScInventoryPage({ searchParams }: PageProps) {
   const requestedSeries = param(params.series);
   const seriesId = seriesOptions.some((option) => option.id === requestedSeries) ? requestedSeries : undefined;
 
-  const data = await getScInventoryOverviewAction({ serviceCenterId: centerId, seriesId });
+  // The date filter lives on an open center. The center list ignores it.
+  const dates = centerId ? parseDateRangeFilter({ from: params.from, to: params.to }) : {};
+
+  const data = await getScInventoryOverviewAction({ serviceCenterId: centerId, seriesId, ...dates });
   const seriesSummary = <InventorySeriesSummaryPanel summary={data.overview.seriesSummary} />;
 
   const header = (
@@ -94,7 +97,6 @@ export default async function ScInventoryPage({ searchParams }: PageProps) {
     ? requestedLocation
     : undefined;
   const sku = param(params.sku);
-  const dates = parseDateRangeFilter({ from: params.from, to: params.to });
 
   const result = await listScInventoryUnitsAction({
     serviceCenterId: center.id,

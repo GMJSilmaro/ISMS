@@ -150,13 +150,13 @@ export function ScInventoryCenterScreen({
     return () => window.clearTimeout(handle);
   }, [dates, hrefFor, locationId, q, query, router, sku, statusCodeId]);
 
+  const selectedStatus = statusOptions.find((option) => option.id === statusCodeId);
+  // The selected status keeps its card even with no units left, so the filter stays visible.
+  const statusCards =
+    selectedStatus && !statuses.some((status) => status.code === selectedStatus.code)
+      ? [...statuses, { ...selectedStatus, count: 0 }]
+      : statuses;
   // A filtered value that has no units any more still shows, so the menu matches the URL.
-  const statusMenu = useMemo(() => {
-    const present = new Set(statuses.map((status) => status.code));
-    return statusOptions
-      .filter((option) => present.has(option.code) || option.id === statusCodeId)
-      .map((option) => ({ value: option.id, label: option.name }));
-  }, [statusCodeId, statusOptions, statuses]);
   const modelMenu = useMemo(() => {
     const options = modelOptions.map((model) => ({ value: model.sku, label: model.sku }));
     return sku && !options.some((option) => option.value === sku) ? [...options, { value: sku, label: sku }] : options;
@@ -268,10 +268,19 @@ export function ScInventoryCenterScreen({
       </header>
 
       <V2StatStrip
-        statuses={statuses}
+        statuses={statusCards}
         totalUnits={totalUnits}
         statusAmounts={statusAmounts}
         showOffPlanogram={false}
+        filter={{
+          selectedCode: selectedStatus?.code,
+          hrefFor: (code) =>
+            hrefFor({
+              ...current,
+              statusCodeId: statusOptions.find((option) => option.code === code)?.id,
+              page: 1,
+            }),
+        }}
       />
 
       {seriesSummary}
@@ -303,13 +312,6 @@ export function ScInventoryCenterScreen({
         }
         toolbarActions={
           <>
-            <FilterSelect
-              label="Filter by status"
-              allLabel="All statuses"
-              value={statusCodeId}
-              options={statusMenu}
-              onChange={(value) => go({ statusCodeId: value })}
-            />
             <FilterSelect
               label="Filter by model"
               allLabel="All models"
