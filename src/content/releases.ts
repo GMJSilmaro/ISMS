@@ -68,7 +68,7 @@ export interface ReleaseNote {
 
 export const RELEASES: ReleaseNote[] = [
   {
-    version: "0.106.4",
+    version: "0.107.3",
     date: "2026-12-10",
     releasedAt: "2026-12-10T12:10:00+08:00",
     title: "Variance report filters",
@@ -80,6 +80,84 @@ export const RELEASES: ReleaseNote[] = [
         type: "improvement",
         description:
           "Variance & discrepancy can be limited to a date range and to one dealer or all dealers.",
+      },
+    ],
+  },
+  {
+    version: "0.107.2",
+    date: "2026-12-09",
+    releasedAt: "2026-12-09T18:53:00+08:00",
+    title: "Pull-out filter and report details",
+    highlights: [
+      "Pull-outs can be filtered by requested date.",
+      "The pull-out report shows the RS number, SAP IT or Return number, SAP date and courier.",
+      "Supply planning opens on the order's own brand.",
+    ],
+    changes: [
+      {
+        type: "improvement",
+        description:
+          "Filter the pull-out list by requested date, for branch and service center pull-outs.",
+      },
+      {
+        type: "improvement",
+        description:
+          "The pull-out report and its Excel file show the RS number, SAP IT or Return number, SAP date and courier.",
+      },
+      {
+        type: "fix",
+        description:
+          "Supply planning opens on the order's brand, so quota is no longer combined across brands.",
+      },
+    ],
+  },
+  {
+    version: "0.107.1",
+    date: "2026-12-09",
+    releasedAt: "2026-12-09T15:00:00+08:00",
+    title: "Check SAP and redelivery fixes",
+    highlights: [
+      "Check SAP on a pull-out only reads from SAP and no longer changes anything there.",
+      "A serial that was pulled out can be delivered again.",
+    ],
+    changes: [
+      {
+        type: "improvement",
+        description:
+          "Check SAP on a pull-out only reads from SAP. It no longer writes pull-out details back to SAP.",
+      },
+      {
+        type: "fix",
+        description:
+          "A serial that was pulled out and sent can be delivered again without the delivery stopping on the old branch stock.",
+      },
+    ],
+  },
+  {
+    version: "0.107.0",
+    date: "2026-12-09",
+    releasedAt: "2026-12-09T11:30:00+08:00",
+    title: "Report filters and downloads",
+    highlights: [
+      "Official Sales can be filtered by sale date and dealer, and downloaded.",
+      "The variance and discrepancy report can be filtered by date and dealer.",
+      "The pull-out report shows classification, packing condition and accessories.",
+    ],
+    changes: [
+      {
+        type: "feature",
+        description:
+          "Official Sales has a download button. The file follows the sale date and dealer you picked.",
+      },
+      {
+        type: "improvement",
+        description:
+          "Pick a date range and a dealer on the variance and discrepancy report. The download follows your filters.",
+      },
+      {
+        type: "improvement",
+        description:
+          "The pull-out report and its Excel file show the problem description, classification, unit packing condition and accessory completeness.",
       },
     ],
   },
