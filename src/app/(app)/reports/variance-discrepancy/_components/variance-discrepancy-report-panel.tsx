@@ -3,14 +3,17 @@
 import { useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
 
+import { ReportDateRangeFieldset } from "@/app/(app)/reports/_components/report-date-range-fieldset";
 import { Button } from "@/components/ui/button";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import {
   exportVarianceReportXlsxAction,
-  listVarianceReportBranchesAction,
+  listVarianceReportDealersAction,
 } from "@/features/reports/actions/workbook-report.actions";
+import type { OrderSummaryRangePreset } from "@/features/reports/lib/order-summary-range";
+import { varianceDateInputs } from "@/features/reports/lib/variance-report-filters";
 
-type BranchOption = { id: string; name: string };
+type DealerOption = { id: string; name: string };
 
 function downloadWorkbook(base64: string, filename: string) {
   const binary = atob(base64);
@@ -31,20 +34,23 @@ function downloadWorkbook(base64: string, filename: string) {
 
 export function VarianceDiscrepancyReportPanel() {
   const [pending, startTransition] = useTransition();
-  const [branchId, setBranchId] = useState("");
-  const [branches, setBranches] = useState<BranchOption[]>([]);
-  const [branchesLoaded, setBranchesLoaded] = useState(false);
+  const [preset, setPreset] = useState<OrderSummaryRangePreset>("CUSTOM");
+  const [customFrom, setCustomFrom] = useState("");
+  const [customTo, setCustomTo] = useState("");
+  const [dealerId, setDealerId] = useState("");
+  const [dealers, setDealers] = useState<DealerOption[]>([]);
+  const [dealersLoaded, setDealersLoaded] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     void (async () => {
       try {
-        const rows = await listVarianceReportBranchesAction();
-        if (!cancelled) setBranches(rows);
+        const rows = await listVarianceReportDealersAction();
+        if (!cancelled) setDealers(rows);
       } catch {
-        if (!cancelled) toast.error("Could not load branches.");
+        if (!cancelled) toast.error("Could not load dealers.");
       } finally {
-        if (!cancelled) setBranchesLoaded(true);
+        if (!cancelled) setDealersLoaded(true);
       }
     })();
     return () => {
@@ -53,9 +59,16 @@ export function VarianceDiscrepancyReportPanel() {
   }, []);
 
   function handleExport() {
+    const dates = varianceDateInputs(preset, customFrom, customTo);
+    if ("error" in dates) {
+      toast.error(dates.error);
+      return;
+    }
     startTransition(async () => {
       const result = await exportVarianceReportXlsxAction({
-        branchId: branchId || undefined,
+        from: dates.from,
+        to: dates.to,
+        dealerId: dealerId || undefined,
       });
       if ("error" in result && result.error) {
         toast.error(result.error);
@@ -73,20 +86,30 @@ export function VarianceDiscrepancyReportPanel() {
   return (
     <div className="max-w-xl space-y-4 rounded-xl border bg-card p-4 shadow-sm sm:p-6">
       <p className="text-sm text-muted-foreground">
-        The latest closed stock count for one branch, including units that matched.
-        Leave the branch empty to use the newest closed count you can see.
+        Closed stock counts for the branches you can see, including units that matched. Pick one
+        dealer or leave it on all dealers. Dates follow when the count was closed. On Date range,
+        leave both dates empty for every closed count.
       </p>
+      <ReportDateRangeFieldset
+        idPrefix="variance-discrepancy"
+        preset={preset}
+        customFrom={customFrom}
+        customTo={customTo}
+        onPresetChange={setPreset}
+        onCustomFromChange={setCustomFrom}
+        onCustomToChange={setCustomTo}
+      />
       <SearchableSelect
-        id="variance-branch"
-        label="Branch (optional)"
-        options={branches.map((branch) => ({ id: branch.id, label: branch.name }))}
-        value={branchId}
-        onChange={setBranchId}
-        placeholder={branchesLoaded ? "Latest closed count" : "Loading…"}
-        searchPlaceholder="Search branch…"
-        emptyMessage="No branches in your area."
+        id="variance-dealer"
+        label="Dealer"
+        options={dealers.map((dealer) => ({ id: dealer.id, label: dealer.name }))}
+        value={dealerId}
+        onChange={setDealerId}
+        placeholder={dealersLoaded ? "All dealers" : "Loading…"}
+        searchPlaceholder="Search dealer…"
+        emptyMessage="No dealers in your area."
         allowClear
-        disabled={!branchesLoaded}
+        disabled={!dealersLoaded}
       />
       <Button disabled={pending} onClick={handleExport}>
         {pending ? "Exporting…" : "Download Excel"}

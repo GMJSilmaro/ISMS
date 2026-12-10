@@ -68,6 +68,22 @@ export interface ReleaseNote {
 
 export const RELEASES: ReleaseNote[] = [
   {
+    version: "0.106.4",
+    date: "2026-12-10",
+    releasedAt: "2026-12-10T12:10:00+08:00",
+    title: "Variance report filters",
+    highlights: [
+      "Variance & discrepancy can be limited to a date range and to one dealer or all dealers.",
+    ],
+    changes: [
+      {
+        type: "improvement",
+        description:
+          "Variance & discrepancy can be limited to a date range and to one dealer or all dealers.",
+      },
+    ],
+  },
+  {
     version: "0.106.3",
     date: "2026-12-08",
     releasedAt: "2026-12-08T10:45:00+08:00",
