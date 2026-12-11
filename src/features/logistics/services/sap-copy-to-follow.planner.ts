@@ -1,9 +1,9 @@
 import {
   isLeftByPullout,
   NOTHING_SENT_ON_PULLOUT,
-  type CurrentPlacement,
   type SentOnPullout,
-} from "@/features/inventory/services/serial-placement";
+} from "@/features/inventory/lib/pullout-placement";
+import type { CurrentPlacement } from "@/features/inventory/services/serial-placement";
 import type { OrderSapDocType } from "@/features/orders/constants/order-sap-doc-type";
 
 /**

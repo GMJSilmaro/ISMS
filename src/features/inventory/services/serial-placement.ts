@@ -1,3 +1,4 @@
+import { NOTHING_SENT_ON_PULLOUT, type SentOnPullout } from "@/features/inventory/lib/pullout-placement";
 import { PULLOUT_WORKFLOW_CODE } from "@/features/logistics/constants/workflow-codes";
 import { Prisma } from "@/lib/database/generated/prisma/client";
 
@@ -247,25 +248,6 @@ export function assertExclusivePlacement(input: {
     return `${serialNo} is already at ${places}.`;
   });
   throw new Error(messages.join(" "));
-}
-
-/** Serials on a sent pull-out, by the kind of place that sent them. */
-export interface SentOnPullout {
-  branch: ReadonlySet<string>;
-  service_center: ReadonlySet<string>;
-}
-
-export const NOTHING_SENT_ON_PULLOUT: SentOnPullout = { branch: new Set(), service_center: new Set() };
-
-/**
- * Whether a branch or service-center row is only what a pull-out left behind: PO, or still
- * DIT because Check SAP has not run. SAP already moved the unit to a warehouse, so a later
- * delivery of the serial replaces the row, wherever it goes.
- */
-export function isLeftByPullout(row: CurrentPlacement, sent: SentOnPullout): boolean {
-  if (row.table === "warehouse") return false;
-  if (row.statusCode === "PO") return true;
-  return row.statusCode === "DIT" && sent[row.table].has(row.serialNumberId);
 }
 
 /** Which of these serials are on a branch or service-center pull-out that was sent. */
