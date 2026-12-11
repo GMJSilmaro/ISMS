@@ -489,7 +489,8 @@ export const orderService = {
     statuses?: BranchOrderStatus[],
     typeScopes?: OrderTypeScope[],
   ): Promise<OrderKpis> {
-    const statusKeys = typeScopes
+    // History scopes carry no status list, so their cards cover every status.
+    const statusKeys = typeScopes?.every((scope) => scope.statuses)
       ? manualSpecialQueueStatusKeys(typeScopes, ORDER_STATUS_ORDER)
       : (statuses ?? ORDER_STATUS_ORDER);
     const emptyStatuses = statusKeys.map((status) => ({

@@ -802,14 +802,39 @@ function lastUpdatedByName(order: {
   return person.name?.trim() || person.email;
 }
 
+/** Cards on the Order History tab: same scope as the history list. */
+export async function getOrderHistoryKpisAction(
+  orderType?: BranchOrderType,
+  listFilter?: ManualSpecialTypeFilter,
+) {
+  const session = listFilter
+    ? await requireManualSpecialListAccess()
+    : orderType
+      ? await requireOrderTypePageAccess(orderType)
+      : await requireAnyPermission(anyOrderTypePermissions("view"));
+  const typeScopes = listFilter
+    ? manualSpecialHistoryScopes(session.user.permissions, listFilter, session.user.id)
+    : undefined;
+  return orderService.getKpis(
+    session.user.tenantId,
+    session.user.id,
+    hasFullOrderAccess(session.user.permissions),
+    typeScopes ? undefined : orderType,
+    undefined,
+    typeScopes,
+  );
+}
+
 export async function listOrderHistoryAction(input?: {
   page?: number;
   limit?: number;
   orderType?: BranchOrderType;
-  /** Manual and Special in one query. Ignores `orderType` when set. No new status filter. */
+  /** Manual and Special in one query. Ignores `orderType` when set. */
   listFilter?: ManualSpecialTypeFilter;
   sort?: string;
   sortDir?: string;
+  /** Status card filter. Unknown codes are ignored. */
+  status?: string;
 }) {
   const session = input?.listFilter
     ? await requireManualSpecialListAccess()
@@ -833,6 +858,7 @@ export async function listOrderHistoryAction(input?: {
       limit,
       orderType: typeScopes ? undefined : input?.orderType,
       typeScopes,
+      status: input?.status,
     },
     { field: parseOrderSort(input?.sort), dir: parseOrderSortDir(input?.sortDir) },
   );

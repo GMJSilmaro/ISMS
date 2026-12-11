@@ -510,7 +510,11 @@ export function MonthlySirPanel({
         startDisabled={!selectedBranchId || allowanceLoading}
         onStart={() => setRequestOpen(true)}
       />
-      <MonthlySirKpiCards summary={summary} />
+      <MonthlySirKpiCards
+        summary={summary}
+        stage={stage}
+        hrefFor={(nextStage) => href({ stage: nextStage, page: 1 })}
+      />
       <div
         className={cn(
           "grid min-w-0 grid-cols-1 items-start gap-4",
