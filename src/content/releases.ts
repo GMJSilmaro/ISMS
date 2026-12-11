@@ -68,6 +68,20 @@ export interface ReleaseNote {
 
 export const RELEASES: ReleaseNote[] = [
   {
+    version: "0.113.1",
+    date: "2026-12-11",
+    releasedAt: "2026-12-11T15:45:00+08:00",
+    title: "Clearer Target DII on order review",
+    highlights: [],
+    changes: [
+      {
+        type: "improvement",
+        description:
+          "The order review no longer repeats Target DII, and the Target DII card no longer says Branch quota.",
+      },
+    ],
+  },
+  {
     version: "0.113.0",
     date: "2026-12-11",
     releasedAt: "2026-12-11T13:52:00+08:00",
