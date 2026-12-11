@@ -68,6 +68,51 @@ export interface ReleaseNote {
 
 export const RELEASES: ReleaseNote[] = [
   {
+    version: "0.110.0",
+    date: "2026-12-11",
+    releasedAt: "2026-12-11T10:00:00+08:00",
+    title: "Status card filters and replacement dates",
+    highlights: [
+      "Click a status card to see only the matching records.",
+      "Replaced units on Sales show the date they were replaced.",
+    ],
+    changes: [
+      {
+        type: "feature",
+        description:
+          "Status cards filter the list on branch and service center inventory, Order History, service center orders, Monthly SIR, the P-Count dashboard and Competitors. Click the card again to show everything.",
+      },
+      {
+        type: "feature",
+        description:
+          "Branch and service center sales show when a unit was replaced, on the list and in the sale details.",
+      },
+      {
+        type: "improvement",
+        description: "Service center inventory can be filtered by DR date.",
+      },
+      {
+        type: "improvement",
+        description:
+          "The peso amounts on the Sales cards are based on each model's price.",
+      },
+      {
+        type: "fix",
+        description: "Attachments show when you review an order for approval.",
+      },
+      {
+        type: "fix",
+        description:
+          "The Order Remarks column on the processed orders report includes the remarks on each item.",
+      },
+      {
+        type: "fix",
+        description:
+          "Inventory status cards no longer get squeezed when there is little room.",
+      },
+    ],
+  },
+  {
     version: "0.109.0",
     date: "2026-12-10",
     releasedAt: "2026-12-10T15:55:00+08:00",
