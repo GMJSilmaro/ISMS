@@ -476,6 +476,7 @@ export const orderRepository = {
             amount: true,
             remarks: true,
             spRemarks: true,
+            poNumber: true,
             model: { select: { skuCode: true, name: true, cbm: true } },
           },
         },
@@ -991,9 +992,15 @@ export const orderRepository = {
         detailId: string;
         approvedQty: number;
         spRemarks?: string | null;
+        poNumber?: string | null;
       }[];
       /** Models Supply Planning approved without a request: new lines with requested 0. */
-      addedLines?: { modelId: string; approvedQty: number; spRemarks?: string | null }[];
+      addedLines?: {
+        modelId: string;
+        approvedQty: number;
+        spRemarks?: string | null;
+        poNumber?: string | null;
+      }[];
     },
   ) {
     const processedAt = new Date();
@@ -1041,6 +1048,9 @@ export const orderRepository = {
         if (line.spRemarks !== undefined) {
           lineData.spRemarks = line.spRemarks;
         }
+        if (line.poNumber !== undefined) {
+          lineData.poNumber = line.poNumber;
+        }
         const updated = await tx.branchOrderDetail.updateMany({
           where: { id: line.detailId, orderId },
           data: lineData,
@@ -1058,6 +1068,7 @@ export const orderRepository = {
             quantity: 0,
             approvedQty: line.approvedQty,
             spRemarks: line.spRemarks ?? null,
+            poNumber: line.poNumber ?? null,
           })),
         });
       }

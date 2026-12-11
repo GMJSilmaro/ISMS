@@ -158,6 +158,44 @@ describe("serviceLayerSapOutbound.createApprovedOrderDocument", () => {
     expect(sapIntegrationRepository.markCompleted).toHaveBeenCalledWith("j1", "ITR-501");
   });
 
+  it("passes each line PO number into the SAP document and omits a blank one", async () => {
+    mockPrisma.branchOrder.findFirst.mockResolvedValue(
+      order({
+        details: [
+          { id: "d1", quantity: 1, approvedQty: 1, poNumber: " PO-9 ", model: { skuCode: "SKU-A" } },
+          { id: "d2", quantity: 1, approvedQty: 1, poNumber: "  ", model: { skuCode: "SKU-B" } },
+        ],
+      }),
+    );
+    routingCtx.mockResolvedValue(ctx("CONSIGNMENT"));
+    post.mockResolvedValue({
+      docEntry: 11,
+      docNum: 501,
+      docDate: "2026-10-21",
+      displayNo: "501",
+      lineNums: [0, 1],
+    });
+
+    await serviceLayerSapOutbound.createApprovedOrderDocument({
+      tenantId: "t1",
+      userId: "u1",
+      job,
+    });
+
+    const body = post.mock.calls[0][3] as {
+      NumAtCard?: string;
+      StockTransferLines: Record<string, unknown>[];
+    };
+    expect(body.StockTransferLines[0]).toMatchObject({
+      ItemCode: "SKU-A",
+      U_PO_Number: "PO-9",
+      U_ISMS_PONum: "ORD-1",
+    });
+    expect(body.StockTransferLines[1]).not.toHaveProperty("U_PO_Number");
+    expect(body.StockTransferLines[1]).toMatchObject({ U_ISMS_PONum: "ORD-1" });
+    expect(body.NumAtCard).toBeUndefined();
+  });
+
   it("SO job posts Orders with the CardCode stored at approval", async () => {
     mockPrisma.branchOrder.findFirst.mockResolvedValue(order({ sapDocType: "SO" }));
     routingCtx.mockResolvedValue(ctx("OUTRIGHT"));

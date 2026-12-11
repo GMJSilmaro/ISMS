@@ -19,6 +19,7 @@ import {
   mayViewOrder,
 } from "@/features/orders/constants/order-workflow";
 import { DELIVERY_WORKFLOW_CODE } from "@/features/logistics/constants/workflow-codes";
+import { readLinePoNumber } from "@/features/orders/lib/line-po-number";
 import { readOrderCreationSnapshot } from "@/features/orders/lib/order-creation-snapshot";
 import { orderRepository } from "@/features/orders/repositories/order.repository";
 import { orderAttachmentStoragePrefix } from "@/features/orders/utils/order-attachment-paths";
@@ -167,6 +168,7 @@ export async function getOrderHistoryDetail(
       approvedQty: detail.approvedQty,
       remarks: detail.remarks,
       spRemarks: detail.spRemarks,
+      poNumber: readLinePoNumber(detail),
       amount: detail.quantity * srp,
       approvedAmount: detail.approvedQty == null ? null : detail.approvedQty * srp,
       unitCbm: decimalToNumberOrNull(detail.model.cbm),
@@ -242,6 +244,7 @@ export interface SubmittedOrderLine {
   unitCbm: number | null;
   note: string | null;
   spNote: string | null;
+  poNumber: string | null;
 }
 
 export interface SubmittedOrderSummary {
@@ -344,6 +347,7 @@ export async function getSubmittedOrderSummary(
       unitCbm: decimalToNumberOrNull(detail.model.cbm),
       note: detail.remarks,
       spNote: detail.spRemarks,
+      poNumber: readLinePoNumber(detail),
     })),
     approvalLevels: order.approvalLevels.map((level) => ({
       level: level.level,

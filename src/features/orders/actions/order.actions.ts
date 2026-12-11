@@ -24,6 +24,7 @@ import { branchRepository } from "@/features/branches/repositories/branch.reposi
 import { dealerRepository } from "@/features/dealers/repositories/dealer.repository";
 import { masterDataRepository } from "@/features/master-data/repositories/master-data.repository";
 import { orderingPolicyService } from "@/features/ordering/services/ordering-policy.service";
+import { readLinePoNumber } from "@/features/orders/lib/line-po-number";
 import { SapOrderPostRejectedError } from "@/features/orders/lib/sap-order-rejection";
 import { checkOrderingAllowed } from "@/features/orders/utils/order-window";
 import type { OpenBranchBrandOrder } from "@/features/orders/lib/open-branch-brand-order";
@@ -912,6 +913,7 @@ export async function listOrderHistoryAction(input?: {
         approvedQty: detail.approvedQty,
         remarks: detail.remarks,
         spRemarks: detail.spRemarks,
+        poNumber: readLinePoNumber(detail),
       })),
       approvalLevels: order.approvalLevels.map((level) => ({
         level: level.level,

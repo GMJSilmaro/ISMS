@@ -51,6 +51,7 @@ import {
 } from "@/features/orders/lib/order-worksheet";
 import { worksheetOrderTotals } from "@/features/orders/lib/order-worksheet-filters";
 import { buildOrderReviewSnapshot, type OrderReviewSnapshot } from "@/features/orders/lib/order-review-snapshot";
+import { linePoNumberOrNull } from "@/features/orders/lib/line-po-number";
 import {
   draftsForOrderLines,
   EMPTY_WORKSHEET_DRAFT,
@@ -58,6 +59,7 @@ import {
   type WorksheetDraftInput,
 } from "@/features/orders/lib/order-worksheet-rows";
 import { getDeliveryDueDateWarning } from "@/features/orders/utils/delivery-schedule";
+import { SAP_LINE_PO_NUMBER_MAX } from "@/features/sap/constants/sap-line-fields";
 import type { BranchOrderStatus, BranchOrderType } from "@prisma/client";
 
 /**
@@ -65,8 +67,8 @@ import type { BranchOrderStatus, BranchOrderType } from "@prisma/client";
  * Supply Planning approved without a request by `modelId`.
  */
 export type OrderWorkflowLineAdjustment =
-  | { detailId: string; approvedQty: number; spRemarks?: string | null }
-  | { modelId: string; approvedQty: number; spRemarks?: string | null };
+  | { detailId: string; approvedQty: number; spRemarks?: string | null; poNumber?: string | null }
+  | { modelId: string; approvedQty: number; spRemarks?: string | null; poNumber?: string | null };
 
 export interface OrderWorkflowLine {
   detailId: string;
@@ -75,6 +77,7 @@ export interface OrderWorkflowLine {
   quantity: number;
   remarks?: string | null;
   spRemarks?: string | null;
+  poNumber?: string | null;
 }
 
 interface OrderWorkflowDialogProps {
@@ -218,6 +221,11 @@ export function OrderWorkflowDialog({
     const projected = worksheet.payload
       ? projectWorksheetLines(worksheet.payload.lines, drafts, orderType, "readonly")
       : [];
+    if (isSpFinalStep && poNumbersTooLong(projected)) {
+      setActionError(`PO# can be at most ${SAP_LINE_PO_NUMBER_MAX} characters.`);
+      setConfirmAction(null);
+      return;
+    }
     const lineAdjustments = isSpFinalStep ? approvalAdjustments(lines, projected) : undefined;
     const reviewSnapshot =
       isSpFinalStep && worksheet.payload
@@ -237,6 +245,16 @@ export function OrderWorkflowDialog({
   }
 
   function handleApprove() {
+    if (isSpFinalStep) {
+      const projected = worksheet.payload
+        ? projectWorksheetLines(worksheet.payload.lines, drafts, orderType, "readonly")
+        : [];
+      if (poNumbersTooLong(projected)) {
+        setActionError(`PO# can be at most ${SAP_LINE_PO_NUMBER_MAX} characters.`);
+        return;
+      }
+    }
+    setActionError(null);
     setConfirmAction("approve");
   }
 
@@ -401,6 +419,7 @@ export function OrderWorkflowDialog({
                   })
                 }
                 onSpRemarksChange={(modelId, spRemarks) => updateDraft(modelId, { spRemarks })}
+                onPoNumberChange={(modelId, poNumber) => updateDraft(modelId, { poNumber })}
               />
             </div>
           </div>
@@ -471,9 +490,18 @@ export function OrderWorkflowDialog({
  * What Supply Planning approves: every order line (0 drops it) plus any model approved
  * without a request. Rows with no request and no approval are left out.
  */
+function poNumbersTooLong(projected: readonly { poNumber: string }[]): boolean {
+  return projected.some((row) => row.poNumber.trim().length > SAP_LINE_PO_NUMBER_MAX);
+}
+
 function approvalAdjustments(
   orderLines: readonly OrderWorkflowLine[],
-  projected: readonly { modelId: string; approvedQty: number | null; spRemarks: string }[],
+  projected: readonly {
+    modelId: string;
+    approvedQty: number | null;
+    spRemarks: string;
+    poNumber: string;
+  }[],
 ): OrderWorkflowLineAdjustment[] {
   const detailByModel = new Map(orderLines.map((line) => [line.modelId, line.detailId]));
   const adjustments: OrderWorkflowLineAdjustment[] = [];
@@ -481,8 +509,11 @@ function approvalAdjustments(
     const detailId = detailByModel.get(row.modelId);
     const approvedQty = row.approvedQty ?? 0;
     const spRemarks = row.spRemarks.trim() ? row.spRemarks.trim() : null;
-    if (detailId) adjustments.push({ detailId, approvedQty, spRemarks });
-    else if (approvedQty > 0) adjustments.push({ modelId: row.modelId, approvedQty, spRemarks });
+    const poNumber = linePoNumberOrNull(row.poNumber);
+    if (detailId) adjustments.push({ detailId, approvedQty, spRemarks, poNumber });
+    else if (approvedQty > 0) {
+      adjustments.push({ modelId: row.modelId, approvedQty, spRemarks, poNumber });
+    }
   }
   return adjustments;
 }

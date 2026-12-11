@@ -2470,6 +2470,8 @@ model BranchOrderDetail {
   approvedQty Int?     @map("approved_qty")
   remarks     String?
   spRemarks   String?  @map("sp_remarks")
+  /// Supply Planning PO number for this model. Optional. Sent to SAP as the line PO Number.
+  poNumber    String?  @map("po_number") @db.VarChar(20)
   amount      Decimal? @db.Decimal(12, 2)
   sapLineNum  Int?     @map("sap_line_num")
   /// Added through Additional item on create. Keeps the order Special and skips Max Qty,

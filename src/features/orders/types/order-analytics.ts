@@ -224,6 +224,8 @@ export interface OrderHistoryLine {
   approvedQty: number | null;
   remarks: string | null;
   spRemarks: string | null;
+  /** Purchase order number for this model. Null when there is none. */
+  poNumber: string | null;
 }
 
 export interface OrderHistoryApproval {

@@ -19,6 +19,7 @@ function submittedLines(order: SubmittedOrderSummary): OrderRecordLine[] {
     unitCbm: line.unitCbm,
     note: line.note,
     spNote: line.spNote,
+    poNumber: line.poNumber,
   }));
 }
 

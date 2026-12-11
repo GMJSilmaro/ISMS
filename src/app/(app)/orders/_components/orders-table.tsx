@@ -102,6 +102,7 @@ interface OrderRow {
     approvedQty?: number | null;
     remarks?: string | null;
     spRemarks?: string | null;
+    poNumber?: string | null;
     model: { id: string; skuCode: string; name?: string; brandId?: string | null };
     /** False when this SKU is not on the branch shelf plan. */
     onPlanogram?: boolean;
@@ -896,6 +897,7 @@ export function OrdersTable({
             approvedQty: d.approvedQty,
             remarks: d.remarks,
             spRemarks: d.spRemarks,
+            poNumber: d.poNumber,
           }))}
           approvalLevels={detailsOrder.approvalLevels}
           permissions={viewerPermissions}
@@ -928,6 +930,7 @@ export function OrdersTable({
             quantity: d.quantity,
             remarks: d.remarks,
             spRemarks: d.spRemarks,
+            poNumber: d.poNumber,
           }))}
           approvalLevels={workflowOrder.approvalLevels}
           status={workflowOrder.status as BranchOrderStatus}

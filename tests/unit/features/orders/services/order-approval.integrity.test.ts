@@ -238,6 +238,57 @@ describe("order approval integrity", () => {
     );
   });
 
+  it("keeps a trimmed PO number on an existing line and on a model added at approval", async () => {
+    findById.mockResolvedValue(reviewOrder());
+    findOrderableModels.mockResolvedValue([{ id: "model-2", brandId: "brand-1" }]);
+    completeSapPost();
+
+    await orderService.approve("tenant-1", "user-1", "order-1", SP_STEPS, {
+      lineAdjustments: [
+        { detailId: "detail-1", approvedQty: 4, poNumber: "  PO-100  " },
+        { modelId: "model-2", approvedQty: 2, poNumber: "  NEW-PO  " },
+      ],
+    });
+
+    expect(finalizeApproved).toHaveBeenCalledWith(
+      "tenant-1",
+      "order-1",
+      expect.objectContaining({
+        lines: [{ detailId: "detail-1", approvedQty: 4, poNumber: "PO-100" }],
+        addedLines: [{ modelId: "model-2", approvedQty: 2, poNumber: "NEW-PO" }],
+      }),
+    );
+  });
+
+  it("approves when the PO number is blank and stores it as empty", async () => {
+    findById.mockResolvedValue(reviewOrder());
+    completeSapPost();
+
+    await orderService.approve("tenant-1", "user-1", "order-1", SP_STEPS, {
+      lineAdjustments: [{ detailId: "detail-1", approvedQty: 4, poNumber: "   " }],
+    });
+
+    expect(finalizeApproved).toHaveBeenCalledWith(
+      "tenant-1",
+      "order-1",
+      expect.objectContaining({
+        lines: [{ detailId: "detail-1", approvedQty: 4, poNumber: null }],
+      }),
+    );
+  });
+
+  it("rejects a PO number longer than 20 characters", async () => {
+    findById.mockResolvedValue(reviewOrder());
+
+    await expect(
+      orderService.approve("tenant-1", "user-1", "order-1", SP_STEPS, {
+        lineAdjustments: [{ detailId: "detail-1", approvedQty: 4, poNumber: "P".repeat(21) }],
+      }),
+    ).rejects.toThrow("PO number must be 20 characters or fewer.");
+
+    expect(finalizeApproved).not.toHaveBeenCalled();
+  });
+
   it("refuses to add a model that is already on the order", async () => {
     findById.mockResolvedValue(reviewOrder());
 

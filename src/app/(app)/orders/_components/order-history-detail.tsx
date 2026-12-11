@@ -71,6 +71,7 @@ function orderLines(order: OrderHistoryDetail): OrderRecordLine[] {
     unitCbm: line.unitCbm,
     note: line.remarks,
     spNote: line.spRemarks,
+    poNumber: line.poNumber,
     approvedQty: line.approvedQty,
   }));
 }

@@ -44,6 +44,7 @@ export interface OrderDetailsLine {
   approvedQty?: number | null;
   remarks?: string | null;
   spRemarks?: string | null;
+  poNumber?: string | null;
 }
 
 export interface OrderDetailsApproval {
@@ -154,6 +155,7 @@ export function OrderDetailsDialog({
         quantity: line.quantity,
         remarks: line.remarks,
         spRemarks: line.spRemarks,
+        poNumber: line.poNumber,
         approvedQty: line.approvedQty,
       })),
     );

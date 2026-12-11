@@ -51,6 +51,8 @@ export interface SapSerialLine {
 interface PlainLine {
   itemCode: string;
   quantity: number;
+  /** Supply Planning PO number for this model. Omitted on the SAP line when blank. */
+  poNumber?: string | null;
 }
 
 /**
@@ -95,6 +97,12 @@ export const SAP_LINE_REMARKS_MAX = 30;
 function lineRemarks(line: SapSerialLine) {
   const text = line.remarks?.trim();
   return text ? { U_free_text: fitSapText(text, SAP_LINE_REMARKS_MAX) } : {};
+}
+
+/** Line PO Number. Blank stays off the document so SAP does not receive an empty UDF. */
+function linePoNumber(poNumber: string | null | undefined): Record<string, unknown> {
+  const po = poNumber?.trim();
+  return po ? { U_PO_Number: fitSapText(po, SAP_LINE_PO_NUMBER_MAX) } : {};
 }
 
 /** One line of text no longer than `max`: whitespace collapsed, cut with "…" if needed. */
@@ -176,6 +184,7 @@ export function buildItrBody(
       FromWarehouseCode: i.fromWhs,
       WarehouseCode: i.toWhs,
       ...text.line,
+      ...linePoNumber(l.poNumber),
     })),
   };
 }
@@ -229,6 +238,7 @@ export function buildSoBody(
       [SAP_LINE_DIMENSION.businessType]: SAP_BUSINESS_TYPE_OUTRIGHT,
       ...ismsRefLineText(i.ismsRef),
       ...i.extra?.line,
+      ...linePoNumber(l.poNumber),
     })),
   };
 }

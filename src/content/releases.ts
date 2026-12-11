@@ -68,6 +68,20 @@ export interface ReleaseNote {
 
 export const RELEASES: ReleaseNote[] = [
   {
+    version: "0.113.0",
+    date: "2026-12-11",
+    releasedAt: "2026-12-11T13:52:00+08:00",
+    title: "PO number on each model",
+    highlights: [],
+    changes: [
+      {
+        type: "feature",
+        description:
+          "Supply Planning can enter a PO number on each model, and that number is sent on the SAP transfer or sales order.",
+      },
+    ],
+  },
+  {
     version: "0.112.0",
     date: "2026-12-11",
     releasedAt: "2026-12-11T13:00:00+08:00",

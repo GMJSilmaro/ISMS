@@ -27,7 +27,9 @@ import {
   nextStatusAfterApprove,
 } from "@/features/orders/constants/order-workflow";
 import { listUserIdsWithPermission } from "@/lib/auth/permission-holders";
+import { linePoNumberOrNull } from "@/features/orders/lib/line-po-number";
 import { SapOrderPostRejectedError } from "@/features/orders/lib/sap-order-rejection";
+import { SAP_LINE_PO_NUMBER_MAX } from "@/features/sap/constants/sap-line-fields";
 import { notificationService } from "@/features/notifications/services/notification.service";
 import {
   ORDER_CHANGED_MESSAGE,
@@ -96,12 +98,13 @@ export interface OrderKpis {
  * a model approved without a request by `modelId`, saved as a new line with requested 0.
  */
 export type OrderApprovalLineAdjustment =
-  | { detailId: string; approvedQty: number; spRemarks?: string | null }
-  | { modelId: string; approvedQty: number; spRemarks?: string | null };
+  | { detailId: string; approvedQty: number; spRemarks?: string | null; poNumber?: string | null }
+  | { modelId: string; approvedQty: number; spRemarks?: string | null; poNumber?: string | null };
 
 interface ApprovalLineChange {
   approvedQty: number;
   spRemarks?: string | null;
+  poNumber?: string | null;
 }
 
 interface IndexedApprovalLines {
@@ -115,6 +118,18 @@ const MAX_APPROVED_QTY = 100_000;
 
 function isWholeApprovedQuantity(qty: unknown): qty is number {
   return typeof qty === "number" && Number.isInteger(qty) && qty >= 0 && qty <= MAX_APPROVED_QTY;
+}
+
+/**
+ * A Supply Planning PO number is optional. Blank becomes null.
+ * Longer than the SAP line limit is rejected, not cut down.
+ */
+export function normalizeApprovalPoNumber(value: string | null | undefined): string | null {
+  const trimmed = linePoNumberOrNull(value);
+  if (trimmed && trimmed.length > SAP_LINE_PO_NUMBER_MAX) {
+    throw new Error(`PO number must be ${SAP_LINE_PO_NUMBER_MAX} characters or fewer.`);
+  }
+  return trimmed;
 }
 
 function parseExpectedUpdatedAt(value: Date | string | null | undefined): Date | undefined {
@@ -148,6 +163,11 @@ function indexApprovalLines(
         "Only Supply Planning can save line remarks while the order is pending Supply Planning.",
       );
     }
+    if (line.poNumber !== undefined && !opts.mayWriteSpRemarks) {
+      throw new Error(
+        "Only Supply Planning can save a PO number while the order is pending Supply Planning.",
+      );
+    }
     if (opts.validateApprovedQty && !isWholeApprovedQuantity(line.approvedQty)) {
       throw new Error(
         `Approved quantity must be a whole number from 0 through ${MAX_APPROVED_QTY.toLocaleString()}.`,
@@ -156,6 +176,7 @@ function indexApprovalLines(
     const change: ApprovalLineChange = {
       approvedQty: line.approvedQty,
       ...(line.spRemarks !== undefined ? { spRemarks: line.spRemarks } : {}),
+      ...(line.poNumber !== undefined ? { poNumber: normalizeApprovalPoNumber(line.poNumber) } : {}),
     };
     if ("detailId" in line && typeof line.detailId === "string") {
       if (!requestedById.has(line.detailId)) {
@@ -1184,6 +1205,9 @@ export const orderService = {
           approvedQty: adjustment?.approvedQty ?? line.quantity,
           ...(adjustment && adjustment.spRemarks !== undefined
             ? { spRemarks: adjustment.spRemarks }
+            : {}),
+          ...(adjustment && adjustment.poNumber !== undefined
+            ? { poNumber: adjustment.poNumber }
             : {}),
         };
       });
