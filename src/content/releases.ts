@@ -97,6 +97,16 @@ export const RELEASES: ReleaseNote[] = [
           "The peso amounts on the Sales cards are based on each model's price.",
       },
       {
+        type: "improvement",
+        description:
+          "Error notifications, such as a failed SAP check, are shown in red with a warning icon.",
+      },
+      {
+        type: "improvement",
+        description:
+          "On Monthly SIR, the quick actions are now under the Upload P-COUNT button, so the request list has more room.",
+      },
+      {
         type: "fix",
         description: "Attachments show when you review an order for approval.",
       },
