@@ -44,6 +44,7 @@ import {
   planPulloutCreate,
   planPulloutFinalize,
   planPulloutLineApprove,
+  parsePulloutRejectRemarks,
   planPulloutLineDelete,
   planPulloutReject,
   planPulloutUpdateList,
@@ -841,8 +842,10 @@ export const pulloutPostingService = {
     return { id: current.id };
   },
 
-  async deleteLine(actor: PostingActor, pulloutId: string, serialNumberId: string) {
+  async deleteLine(actor: PostingActor, pulloutId: string, serialNumberId: string, rejectRemarks: string) {
     await authorizePosting(actor, "pullout.reject", null);
+    const parsedRemarks = parsePulloutRejectRemarks(rejectRemarks);
+    if (!parsedRemarks.ok) throw new Error(parsedRemarks.error);
     const current = await loadPullout(prisma, actor.tenantId, pulloutId);
     if (!current) throw new Error("Pull-out not found");
     const preview = planPulloutLineDelete({ ...current, serialNumberId });
@@ -884,6 +887,7 @@ export const pulloutPostingService = {
           serialNumberIds: [serialNumberId],
           status: "REJECTED",
           decidedById: actor.userId,
+          remarks: parsedRemarks.remarks,
         });
         await tx.auditLog.create({
           data: {
@@ -893,6 +897,7 @@ export const pulloutPostingService = {
             entityType: "BranchPullout",
             entityId: pulloutId,
             metadata: {
+              remarks: parsedRemarks.remarks,
               pulloutNo: fresh.pulloutNo,
               serialNo: fresh.lines.find((line) => line.serialNumberId === serialNumberId)?.serialNo,
             },

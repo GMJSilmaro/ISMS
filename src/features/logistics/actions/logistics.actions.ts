@@ -711,10 +711,10 @@ export async function approvePulloutLineAction(id: string, serialNumberId: strin
   }
 }
 
-export async function deletePulloutLineAction(id: string, serialNumberId: string) {
+export async function deletePulloutLineAction(id: string, serialNumberId: string, remarks: string) {
   const session = await requireAnyPermission([...PULLOUT_APPROVE_PERMISSIONS]);
   try {
-    await pulloutPostingService.deleteLine(postingActor(session), id, serialNumberId);
+    await pulloutPostingService.deleteLine(postingActor(session), id, serialNumberId, remarks);
     revalidatePullout(id);
     return { success: true as const };
   } catch (error) {
