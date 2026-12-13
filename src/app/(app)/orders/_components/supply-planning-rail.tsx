@@ -16,7 +16,7 @@ const REQUEST_AT = new Intl.DateTimeFormat("en-PH", {
   timeZone: "Asia/Manila",
 });
 
-/** Left rail of the Supply Planning review: order facts and brand filter. */
+/** Left rail of the Supply Planning review: order facts, brand filter, and targets. */
 export function SupplyPlanningRail({
   orderNumber,
   createdAt,
@@ -27,6 +27,7 @@ export function SupplyPlanningRail({
   onBrandIdChange,
   brandLocked = false,
   frequencyCode,
+  targetDiiDays,
 }: {
   orderNumber: string;
   createdAt: string | Date | null | undefined;
@@ -38,6 +39,7 @@ export function SupplyPlanningRail({
   /** The order is for one brand: it cannot be cleared or switched. */
   brandLocked?: boolean;
   frequencyCode: string | null;
+  targetDiiDays: number | null;
 }) {
   return (
     <div className="space-y-3">
@@ -62,6 +64,7 @@ export function SupplyPlanningRail({
         />
       </div>
       <RailFact label="Delivery frequency">{frequencyCode?.trim() ? frequencyCode : "—"}</RailFact>
+      <RailFact label="Target DII">{formatDiiTarget(targetDiiDays)}</RailFact>
     </div>
   );
 }
@@ -106,4 +109,10 @@ export function formatRequestAt(value: string | Date | null | undefined): string
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return "—";
   return REQUEST_AT.format(date);
+}
+
+function formatDiiTarget(days: number | null): string {
+  if (days == null || !Number.isFinite(days)) return "—";
+  const rounded = Number.isInteger(days) ? String(days) : days.toFixed(1);
+  return `${rounded} days`;
 }

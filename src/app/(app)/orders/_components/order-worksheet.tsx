@@ -2258,7 +2258,6 @@ export function SupplyPlanningFigures({
       hint: "This month",
     },
     { label: "Computed DII", value: dii.value, hint: dii.hint },
-    { label: "Target DII", value: formatTargetDii(figures.targetDiiDays), hint: null },
     {
       label: "Inventory amount",
       value: formatPeso(figures.inventoryAmount),

@@ -327,6 +327,7 @@ export function OrderWorkflowDialog({
                   onBrandIdChange={setBrandId}
                   brandLocked={orderBrandId !== null}
                   frequencyCode={worksheet.payload?.deliveryFrequencyCode ?? null}
+                  targetDiiDays={planningFigures?.targetDiiDays ?? null}
                 />
               ) : (
                 <>
