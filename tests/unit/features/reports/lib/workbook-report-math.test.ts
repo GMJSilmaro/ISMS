@@ -485,6 +485,7 @@ describe("workbook header order", () => {
       "RS NO.",
       "MODEL",
       "SERIAL",
+      "SERIAL STATUS",
       "REMARKS",
       "PROBLEM DESCRIPTION",
       "CLASSIFICATION",
