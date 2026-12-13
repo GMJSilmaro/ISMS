@@ -86,6 +86,8 @@ interface OrderWorkflowDialogProps {
   orderType: BranchOrderType;
   branchId: string;
   branchName: string;
+  /** Set when the order is for one brand: only that brand's models are shown. */
+  orderBrandId?: string | null;
   createdAt?: string | Date | null;
   updatedAt?: string | Date | null;
   deliverySchedule?: unknown;
@@ -119,6 +121,7 @@ export function OrderWorkflowDialog({
   orderType,
   branchId,
   branchName,
+  orderBrandId = null,
   createdAt,
   updatedAt,
   deliverySchedule,
@@ -150,6 +153,7 @@ export function OrderWorkflowDialog({
     enabled: open,
     branchId,
     orderType,
+    brandId: orderBrandId,
     existingModelIds: modelIds,
     excludeOrderId: orderId,
   });
@@ -158,10 +162,16 @@ export function OrderWorkflowDialog({
     () => worksheetLinesOnOrder(worksheet.payload?.lines ?? [], orderModelIds),
     [orderModelIds, worksheet.payload],
   );
-  const brandId = brandChoice ?? defaultReviewBrandId(orderSheetLines);
+  const brandId = orderBrandId ?? brandChoice ?? defaultReviewBrandId(orderSheetLines);
   const reviewBrands = useMemo(
-    () => reviewBrandOptions(worksheet.payload?.brands ?? [], worksheet.payload?.lines ?? []),
-    [worksheet.payload],
+    () => {
+      const options = reviewBrandOptions(
+        worksheet.payload?.brands ?? [],
+        worksheet.payload?.lines ?? [],
+      );
+      return orderBrandId ? options.filter((brand) => brand.id === orderBrandId) : options;
+    },
+    [orderBrandId, worksheet.payload],
   );
   const brandSalesQty = useMemo(
     () => worksheetBrandSalesQty(worksheet.payload?.lines ?? []),
@@ -315,6 +325,7 @@ export function OrderWorkflowDialog({
                   brands={reviewBrands}
                   brandId={brandId}
                   onBrandIdChange={setBrandId}
+                  brandLocked={orderBrandId !== null}
                   frequencyCode={worksheet.payload?.deliveryFrequencyCode ?? null}
                 />
               ) : (

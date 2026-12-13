@@ -70,6 +70,7 @@ import { SearchableSelect } from "@/components/ui/searchable-select";
 import { matchesTableSearch } from "@/utils/match-table-search";
 import type { ManualSpecialTypeFilter } from "@/features/orders/lib/manual-special-order-scope";
 import { describeSapOrderRejection } from "@/features/orders/lib/sap-order-rejection";
+import { resolveOrderBrandId } from "@/features/orders/lib/open-branch-brand-order";
 
 interface OrderRow {
   id: string;
@@ -919,6 +920,10 @@ export function OrdersTable({
           orderType={workflowOrder.orderType as "auto_replenish" | "manual" | "special"}
           branchId={workflowOrder.branchId}
           branchName={workflowOrder.branch.name}
+          orderBrandId={resolveOrderBrandId(
+            workflowOrder.brandId,
+            workflowOrder.details.map((d) => d.model.brandId),
+          )}
           createdAt={workflowOrder.createdAt}
           updatedAt={workflowOrder.updatedAt}
           deliverySchedule={workflowOrder.branch.deliverySchedule}

@@ -51,6 +51,7 @@ import { manualSpecialQueueStatusKeys } from "@/features/orders/lib/manual-speci
 import {
   MISSING_ORDER_BRAND_MESSAGE,
   MIXED_ORDER_BRAND_MESSAGE,
+  resolveOrderBrandId,
   openBranchBrandOrderMessage,
 } from "@/features/orders/lib/open-branch-brand-order";
 import {
@@ -1221,6 +1222,14 @@ export const orderService = {
           : [];
       if (addedModels.length !== approvalLines.added.length) {
         throw new Error("One or more approved models no longer exist. Refresh the order and try again.");
+      }
+      // An order is for one brand: Supply Planning may not add a model from another brand.
+      const orderBrandId = resolveOrderBrandId(
+        order.brandId,
+        order.details.map((d) => d.model.brandId),
+      );
+      if (orderBrandId && addedModels.some((model) => model.brandId !== orderBrandId)) {
+        throw new Error(MIXED_ORDER_BRAND_MESSAGE);
       }
       // Lines Supply Planning approved with no request, or dropped to 0, do not set the brand.
       const brandIds = [
