@@ -68,6 +68,63 @@ export interface ReleaseNote {
 
 export const RELEASES: ReleaseNote[] = [
   {
+    version: "0.115.2",
+    date: "2026-12-13",
+    releasedAt: "2026-12-13T11:30:00+08:00",
+    title: "Order review brand and phone filters",
+    highlights: [],
+    changes: [
+      {
+        type: "fix",
+        description:
+          "Supply Planning approvers now see only the order's brand, and SKUs from other brands cannot be added.",
+      },
+      {
+        type: "fix",
+        description:
+          "Target DII shows once on the Supply Planning review, in the side panel.",
+      },
+      {
+        type: "fix",
+        description:
+          "On a phone, the Overview filters start closed so the announcements show first.",
+      },
+    ],
+  },
+  {
+    version: "0.115.1",
+    date: "2026-12-13",
+    releasedAt: "2026-12-13T11:20:00+08:00",
+    title: "Pull-out rejection remarks and report status",
+    highlights: [],
+    changes: [
+      {
+        type: "improvement",
+        description:
+          "Rejecting a unit on a pull-out now needs a remark.",
+      },
+      {
+        type: "improvement",
+        description:
+          "The pull-out report has a serial status column, and the pull-out status column is now named PULLOUT STATUS.",
+      },
+    ],
+  },
+  {
+    version: "0.115.0",
+    date: "2026-12-13",
+    releasedAt: "2026-12-13T11:10:00+08:00",
+    title: "Returns and replacements on different lines of one sale",
+    highlights: [],
+    changes: [
+      {
+        type: "feature",
+        description:
+          "A sale with several items can now have a return or replacement request open on each line at the same time.",
+      },
+    ],
+  },
+  {
     version: "0.114.0",
     date: "2026-12-11",
     releasedAt: "2026-12-11T16:24:00+08:00",
