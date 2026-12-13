@@ -79,11 +79,10 @@ import {
   canRequestLineReturn,
   returnHistoryStatusLabel,
   returnHistoryStatusRef,
-  saleAcceptsReturnRequest,
 } from "@/features/sales/constants/return-history-status";
 import {
-  claimSaleCurrentReturnRequest,
-  SALE_RETURN_IN_PROGRESS,
+  claimSaleReturnRequest,
+  LINE_RETURN_IN_PROGRESS,
   settleSaleAtrAfterReturn,
 } from "@/features/sales/services/sale-return-requests";
 import {
@@ -1296,8 +1295,6 @@ export async function requestReturnAction(
       atrStatus: true,
       notes: true,
       branch: { select: { name: true } },
-      currentReturnRequestId: true,
-      returnRequest: { select: { status: true } },
       returnRequests: { select: { status: true, saleDetailId: true } },
       details: {
         orderBy: { createdAt: "asc" },
@@ -1313,9 +1310,6 @@ export async function requestReturnAction(
     },
   });
   if (!sale) return { error: "Sale not found" as const };
-  if (!saleAcceptsReturnRequest(sale)) {
-    return { error: SALE_RETURN_IN_PROGRESS };
-  }
 
   const targetDetail = sale.details.find((d) => d.id === data.saleDetailId);
   if (!targetDetail) {
@@ -1362,11 +1356,11 @@ export async function requestReturnAction(
       select: { id: true, createdAt: true },
     });
 
-    await claimSaleCurrentReturnRequest(tx, {
+    await claimSaleReturnRequest(tx, {
       saleId,
-      expectedCurrentRequestId: sale.currentReturnRequestId,
+      saleDetailId: targetDetail.id,
       requestId: returnRequest.id,
-      notes: [sale.notes, summaryNote].filter(Boolean).join("\n"),
+      summaryNote,
     });
     if (needsTeamLeader) {
       await recordReturnRequested(
@@ -1424,11 +1418,11 @@ export async function requestReturnAction(
 
     return returnRequest;
   }).catch((error: unknown) => {
-    // Another line's request on this sale got in first.
-    if (error instanceof Error && error.message === SALE_RETURN_IN_PROGRESS) return null;
+    // Another request on this same line got in first.
+    if (error instanceof Error && error.message === LINE_RETURN_IN_PROGRESS) return null;
     throw error;
   });
-  if (!created) return { error: SALE_RETURN_IN_PROGRESS };
+  if (!created) return { error: LINE_RETURN_IN_PROGRESS };
 
   // Best-effort ATR/ODRF PDF — return still succeeds if PDF generation fails.
   let atrOdrfPdfPath: string | null = null;
@@ -1838,10 +1832,7 @@ export async function rejectReturnAction(returnRequestId: string, notes?: string
       where: { id: returnRequestId },
       data: { status: "rejected", evaluationNotes: notes ?? row.evaluationNotes },
     });
-    await tx.branchSalesTransaction.update({
-      where: { id: row.saleId },
-      data: { atrStatus: "open" },
-    });
+    await settleSaleAtrAfterReturn(tx, row.saleId);
     if (reserveCodes) {
       await restoreSerialAfterReturnReject(tx, {
         tenantId: session.user.tenantId,

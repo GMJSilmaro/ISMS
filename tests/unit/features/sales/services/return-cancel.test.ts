@@ -10,6 +10,9 @@ jest.mock("@/lib/database/client", () => ({
     $transaction: jest.fn((fn: (client: typeof tx) => unknown) => fn(tx)),
   },
 }));
+jest.mock("@/features/sales/services/sale-return-requests", () => ({
+  settleSaleAtrAfterReturn: jest.fn().mockResolvedValue("open"),
+}));
 jest.mock("@/features/audit/services/audit.service", () => ({
   auditService: { log: jest.fn() },
 }));
@@ -35,6 +38,7 @@ import {
   loadReturnReserveCodeIds,
   restoreSerialAfterReturnReject,
 } from "@/features/sales/services/return-unit-hold";
+import { settleSaleAtrAfterReturn } from "@/features/sales/services/sale-return-requests";
 import { scServiceReturnService } from "@/features/service-center-ops/services/sc-service-return.service";
 import { prisma } from "@/lib/database/client";
 
@@ -74,10 +78,7 @@ describe("cancelBranchReturn", () => {
       where: { id: "rr1", tenantId: "t1", status: "pending_tl" },
       data: expect.objectContaining({ status: "cancelled", cancelledById: "u1", cancelReason: "Wrong unit" }),
     });
-    expect(tx.branchSalesTransaction.update).toHaveBeenCalledWith({
-      where: { id: "sale1" },
-      data: { atrStatus: "open" },
-    });
+    expect(settleSaleAtrAfterReturn).toHaveBeenCalledWith(tx, "sale1");
     expect(restoreSerialAfterReturnReject).toHaveBeenCalledWith(tx, {
       tenantId: "t1",
       userId: "u1",

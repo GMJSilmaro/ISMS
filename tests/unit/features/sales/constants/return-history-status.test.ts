@@ -9,7 +9,6 @@ import {
   RESERVE_ODRF_STATUS,
   RETURNED_STATUS,
   returnHistoryStatusRef,
-  saleAcceptsReturnRequest,
   saleReturnSummaryRef,
   SERVICE_REPLACED_STATUS,
   SERVICE_RETURNED_STATUS,
@@ -124,22 +123,23 @@ describe("returning a multi-item sale one line at a time", () => {
   const line2 = { id: "line-2", serialNumberId: "serial-2" };
   const lineIds = [line1.id, line2.id];
 
-  it("takes a new request once the current one has ended", () => {
-    expect(saleAcceptsReturnRequest({ atrStatus: "open", returnRequest: null })).toBe(true);
-    expect(saleAcceptsReturnRequest({ atrStatus: "open", returnRequest: { status: "completed" } })).toBe(true);
-    expect(saleAcceptsReturnRequest({ atrStatus: "open", returnRequest: { status: "rejected" } })).toBe(true);
-    expect(saleAcceptsReturnRequest({ atrStatus: "open", returnRequest: { status: "cancelled" } })).toBe(true);
-    // Older sales closed after their first return still take the other lines.
-    expect(saleAcceptsReturnRequest({ atrStatus: "closed", returnRequest: { status: "completed" } })).toBe(true);
+  it("lets another line be requested while this line's request is open", () => {
+    for (const status of ["pending_cs", "pending_tl", "approved", "pending_sc", "awaiting_stock"]) {
+      const requests = [{ status, saleDetailId: line1.id }];
+      expect(canRequestLineReturn(requests, line1)).toBe(false);
+      expect(canRequestLineReturn(requests, line2)).toBe(true);
+    }
   });
 
-  it.each(["pending_cs", "pending_tl", "approved", "pending_sc", "awaiting_stock"])(
-    "waits while a request is at %s",
-    (status) => {
-      expect(saleAcceptsReturnRequest({ atrStatus: "reserve", returnRequest: { status } })).toBe(false);
-      expect(saleAcceptsReturnRequest({ atrStatus: "open", returnRequest: { status } })).toBe(false);
-    },
-  );
+  it("holds the ATR at Reserve while any line's request is open", () => {
+    expect(
+      atrStatusAfterReturn(lineIds, [
+        { status: "completed", saleDetailId: line1.id },
+        { status: "pending_tl", saleDetailId: line2.id },
+      ]),
+    ).toBe("reserve");
+    expect(atrStatusAfterReturn(lineIds, [{ status: "approved", saleDetailId: line1.id }])).toBe("reserve");
+  });
 
   it("keeps a returned or replaced line from being requested again, and leaves the others open", () => {
     const requests = [{ status: "completed", saleDetailId: line1.id }];

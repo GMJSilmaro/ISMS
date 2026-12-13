@@ -95,7 +95,7 @@ export function returnRequestAppliesToLine(
   return saleDetailId == null || saleDetailId === lineId;
 }
 
-/** The request is still in progress, so the sale cannot take another one yet. */
+/** The request is still in progress (not completed, rejected or cancelled). */
 export function isOpenReturnRequestStatus(status: string | null | undefined): boolean {
   return isCancellableReturnStatus(status);
 }
@@ -107,8 +107,7 @@ export interface SaleLineReturnRef {
 
 /**
  * The request that gives a sale line its lasting status: the open or completed one covering
- * it. A sale returns its lines one at a time, so a line has at most one; rejected and
- * cancelled requests leave the line as it was.
+ * it. A line has at most one; rejected and cancelled requests leave the line as it was.
  */
 export function lineReturnRequest<T extends SaleLineReturnRef>(
   requests: readonly T[],
@@ -121,17 +120,6 @@ export function lineReturnRequest<T extends SaleLineReturnRef>(
         returnRequestAppliesToLine(request.saleDetailId, lineId),
     ) ?? null
   );
-}
-
-/**
- * The sale can take a new Return / Replacement: no request is in progress. ATR Reserve means
- * a return is still running. A Closed ATR is fine: older sales closed after their first return.
- */
-export function saleAcceptsReturnRequest(sale: {
-  atrStatus: string;
-  returnRequest?: { status: string } | null;
-}): boolean {
-  return sale.atrStatus !== "reserve" && !isOpenReturnRequestStatus(sale.returnRequest?.status);
 }
 
 /** This line can be returned / replaced: it has a serial and no open or finished return. */
@@ -175,11 +163,12 @@ export function saleReturnSummaryRef(
   };
 }
 
-/** ATR after a request ends: Closed once every line is returned or replaced, else Open. */
+/** ATR from the sale's requests: Reserve while any is open, Closed once every line is returned or replaced, else Open. */
 export function atrStatusAfterReturn(
   lineIds: readonly string[],
   requests: readonly SaleLineReturnRef[],
-): "open" | "closed" {
+): "open" | "closed" | "reserve" {
+  if (requests.some((request) => isOpenReturnRequestStatus(request.status))) return "reserve";
   const done = lineIds.every((lineId) =>
     requests.some(
       (request) =>
