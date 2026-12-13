@@ -491,7 +491,7 @@ describe("workbook header order", () => {
       "CLASSIFICATION",
       "UNIT PACKING CONDITION",
       "ACCESSORY COMPLETENESS",
-      "STATUS",
+      "PULLOUT STATUS",
       "REQUESTED BY",
       "DATETIME REQUESTED",
       "APPROVED BY",
