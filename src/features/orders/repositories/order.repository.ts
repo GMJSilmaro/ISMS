@@ -244,6 +244,77 @@ export const orderRepository = {
     });
   },
 
+  /**
+   * Team Leaders of each branch, from the same AOR rules as the TL filter: an active
+   * branch AOR on the branch, or an active dealer AOR on an active branch's dealer.
+   */
+  async listTeamLeadersByBranch(
+    tenantId: string,
+    branchIds: readonly string[],
+  ): Promise<Map<string, { id: string; name: string }[]>> {
+    const byBranch = new Map<string, { id: string; name: string }[]>();
+    const ids = [...new Set(branchIds)];
+    if (ids.length === 0) return byBranch;
+
+    const branches = await prisma.branch.findMany({
+      where: { tenantId, id: { in: ids } },
+      select: { id: true, dealerId: true, deletedAt: true, status: true },
+    });
+    const dealerBranches = new Map<string, string[]>();
+    for (const branch of branches) {
+      if (!branch.dealerId || branch.deletedAt || branch.status !== "active") continue;
+      const list = dealerBranches.get(branch.dealerId) ?? [];
+      list.push(branch.id);
+      dealerBranches.set(branch.dealerId, list);
+    }
+    const dealerIds = [...dealerBranches.keys()];
+
+    const users = await prisma.user.findMany({
+      where: {
+        tenantId,
+        deletedAt: null,
+        disabledAt: null,
+        userRoles: { some: { role: teamLeaderRoleWhere(tenantId) } },
+        aors: {
+          some: {
+            tenantId,
+            status: "active",
+            OR: [{ branchId: { in: ids } }, { dealerId: { in: dealerIds } }],
+          },
+        },
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        aors: {
+          where: {
+            tenantId,
+            status: "active",
+            OR: [{ branchId: { in: ids } }, { dealerId: { in: dealerIds } }],
+          },
+          select: { branchId: true, dealerId: true },
+        },
+      },
+      orderBy: [{ name: "asc" }, { email: "asc" }],
+    });
+
+    for (const user of users) {
+      const leader = { id: user.id, name: user.name.trim() || user.email };
+      const covered = new Set<string>();
+      for (const aor of user.aors) {
+        if (aor.branchId && ids.includes(aor.branchId)) covered.add(aor.branchId);
+        if (aor.dealerId) for (const id of dealerBranches.get(aor.dealerId) ?? []) covered.add(id);
+      }
+      for (const branchId of covered) {
+        const list = byBranch.get(branchId) ?? [];
+        list.push(leader);
+        byBranch.set(branchId, list);
+      }
+    }
+    return byBranch;
+  },
+
   async listForTenant(
     tenantId: string,
     branchIds: string[] | null,

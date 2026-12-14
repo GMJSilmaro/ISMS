@@ -526,7 +526,30 @@ export const orderService = {
       return toPaginatedResult([], 0, page, limit);
     }
     const status = ORDER_STATUS_ORDER.find((code) => code === pagination?.status);
-    return orderRepository.listForTenant(tenantId, branchIds, { ...pagination, status }, sort);
+    const result = await orderRepository.listForTenant(
+      tenantId,
+      branchIds,
+      { ...pagination, status },
+      sort,
+    );
+    const leadersByBranch = await orderRepository.listTeamLeadersByBranch(
+      tenantId,
+      result.items.map((order) => order.branchId),
+    );
+    const selectedLeaderId = pagination?.teamLeaderId;
+    return {
+      ...result,
+      items: result.items.map((order) => {
+        const leaders = leadersByBranch.get(order.branchId) ?? [];
+        // With a TL picked, the row names only that TL, never the branch's other TLs.
+        return {
+          ...order,
+          teamLeaders: selectedLeaderId
+            ? leaders.filter((leader) => leader.id === selectedLeaderId)
+            : leaders,
+        };
+      }),
+    };
   },
 
   /** Team Leaders who cover a branch with an order in this queue. */

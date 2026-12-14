@@ -97,6 +97,8 @@ interface OrderRow {
     dealer?: { modeOfPayment: ModeOfPaymentRow | null } | null;
   };
   createdBy: { name: string | null; email: string };
+  /** Team Leaders of the branch, from AOR. Only the picked TL when the TL filter is on. */
+  teamLeaders?: { id: string; name: string }[];
   details: {
     id: string;
     quantity: number;
@@ -483,6 +485,7 @@ export function OrdersTable({
           o.status,
           o.createdBy?.name,
           o.createdBy?.email,
+          ...(o.teamLeaders ?? []).map((leader) => leader.name),
           orderModeOfPaymentSearchText(orderRowModeOfPayment(o)),
         ]),
       ),
@@ -598,6 +601,21 @@ export function OrdersTable({
         header: "Branch",
         enableSorting: true,
         meta: { mobile: "detail" },
+      }),
+      orderColumn.display({
+        id: "teamLeader",
+        header: "TL name",
+        enableSorting: false,
+        cell: ({ row }) => {
+          const names = (row.original.teamLeaders ?? []).map((leader) => leader.name);
+          if (names.length === 0) return <span className="text-muted-foreground">—</span>;
+          return (
+            <span className="block truncate" title={names.join(", ")}>
+              {names.join(", ")}
+            </span>
+          );
+        },
+        meta: { mobile: "detail", className: "max-w-44" },
       }),
       orderColumn.display({
         id: "orderType",
