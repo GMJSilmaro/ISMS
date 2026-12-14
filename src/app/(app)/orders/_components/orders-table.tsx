@@ -41,7 +41,6 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { BRANCH_ORDER_STATUS_LABELS } from "@/features/orders/constants/order-status";
-import { OrderSourceBadge } from "@/features/orders/components/order-source-badge";
 import { OrderTypeBadge } from "@/features/orders/components/order-type-badge";
 import { StatusCodeBadge } from "@/features/reason-status/components/status-code-badge";
 import {
@@ -592,13 +591,13 @@ export function OrdersTable({
       }),
       orderColumn.accessor((row) => row.orderNumber, {
         id: "orderNumber",
-        header: "Order #",
+        header: "ORDER #",
         enableSorting: true,
         meta: { className: "font-mono" },
       }),
       orderColumn.accessor((row) => row.branch.name, {
         id: "branch",
-        header: "Branch",
+        header: "BRANCH",
         enableSorting: true,
         meta: { mobile: "detail" },
       }),
@@ -622,13 +621,6 @@ export function OrdersTable({
         header: "Type",
         enableSorting: true,
         cell: ({ row }) => <OrderTypeBadge orderType={row.original.orderType} />,
-        meta: { mobile: "detail" },
-      }),
-      orderColumn.display({
-        id: "source",
-        header: "Source",
-        enableSorting: false,
-        cell: ({ row }) => <OrderSourceBadge source={row.original.source} />,
         meta: { mobile: "detail" },
       }),
       orderColumn.display({
@@ -739,7 +731,9 @@ export function OrdersTable({
           mobile: "detail",
           detailFullWidth: true,
           align: "end",
-          className: "w-px whitespace-nowrap",
+          // Frozen on the right so View details stays in reach while the table scrolls sideways.
+          className:
+            "sticky right-0 w-px whitespace-nowrap bg-card [&:is(td)]:z-10 [&:is(td)]:shadow-[-6px_0_6px_-6px_rgb(0_0_0/0.15)]",
         },
       }),
     ];
