@@ -44,7 +44,9 @@ import {
 import { BRANCH_ORDER_TYPE_LABELS } from "@/features/orders/constants/order-status";
 import {
   editOrderDrafts,
+  editOrderHasNewExtraItem,
   editOrderLines,
+  editSheetOrderType,
   editedOrderType,
 } from "@/features/orders/lib/edit-order-lines";
 import { worksheetFiguresForBrand } from "@/features/orders/lib/order-worksheet";
@@ -131,6 +133,8 @@ export function EditOrderForm({
   const [drafts, setDrafts] = useState<Record<string, WorksheetDraftInput>>({});
   const [additionalIds, setAdditionalIds] = useState<string[]>([]);
   const [removedIds, setRemovedIds] = useState<string[]>([]);
+  // Order lines that were removed and then put back through Additional item.
+  const [restoredIds, setRestoredIds] = useState<string[]>([]);
   const [catalog, setCatalog] = useState<CatalogModel[]>([]);
   const [additionalOpen, setAdditionalOpen] = useState(false);
   const [saveOpen, setSaveOpen] = useState(false);
@@ -238,20 +242,31 @@ export function EditOrderForm({
     worksheet?.lines.find((line) => orderModelIds.includes(line.modelId))?.brandId ?? "";
   const activeBrandId = order.brandId ?? (brandFilter || firstLineBrandId);
 
+  // Models added through Additional item on this page, new or put back after removal.
+  const extraIds = useMemo(
+    () => new Set([...additionalIds, ...restoredIds]),
+    [additionalIds, restoredIds],
+  );
+  // An extra item makes the order Special: no suggestion cap here and no Max Qty on save.
+  const hasNewExtraItem = useMemo(
+    () => editOrderHasNewExtraItem({ extraIds, removedIds: new Set(removedIds), drafts }),
+    [drafts, extraIds, removedIds],
+  );
+  const projectionType = editSheetOrderType(sheetType, hasNewExtraItem);
   const projectedLines = useMemo(
-    () => (worksheet ? projectWorksheetLines(sheetLines, drafts, sheetType, "create") : []),
-    [drafts, sheetLines, sheetType, worksheet],
+    () => (worksheet ? projectWorksheetLines(sheetLines, drafts, projectionType, "create") : []),
+    [drafts, projectionType, sheetLines, worksheet],
   );
   const saveLines = useMemo(
-    () => editOrderLines(projectedLines, new Set(removedIds)),
-    [projectedLines, removedIds],
+    () => editOrderLines(projectedLines, new Set(removedIds), extraIds),
+    [extraIds, projectedLines, removedIds],
   );
   const linesChanged = orderLinesChanged(order.lines, saveLines);
   const nextType = editedOrderType({
     orderType: order.orderType,
     status: order.status,
     linesChanged,
-    hasNewExtraItem: saveLines.some((line) => additionalIds.includes(line.modelId)),
+    hasNewExtraItem,
   });
   const notesChanged = saveLines.some((line) => {
     const saved = order.lines.find((orderLine) => orderLine.modelId === line.modelId);
@@ -300,6 +315,7 @@ export function EditOrderForm({
     const toAdd = ids.filter((id) => !removed.has(id));
     if (restore.length > 0) {
       setRemovedIds((prev) => prev.filter((id) => !restore.includes(id)));
+      setRestoredIds((prev) => [...new Set([...prev, ...restore])]);
     }
     setAdditionalIds((prev) => [...new Set([...prev, ...toAdd])]);
     setDrafts((prev) => {
@@ -316,6 +332,7 @@ export function EditOrderForm({
     if (additionalIds.includes(modelId)) {
       setAdditionalIds((prev) => prev.filter((id) => id !== modelId));
     } else {
+      setRestoredIds((prev) => prev.filter((id) => id !== modelId));
       setRemovedIds((prev) => (prev.includes(modelId) ? prev : [...prev, modelId]));
     }
     setDrafts((prev) => {
@@ -343,6 +360,7 @@ export function EditOrderForm({
           modelId: line.modelId,
           quantity: line.quantity,
           remarks: line.remarks,
+          additionalItem: line.additionalItem,
         })),
       });
       if (result.error) {
@@ -467,7 +485,7 @@ export function EditOrderForm({
               brands={brandOptions}
               drafts={drafts}
               mode="create"
-              orderType={sheetType}
+              orderType={projectionType}
               loading={loadingWorksheet}
               error={worksheetError}
               summary={worksheet?.summary ?? null}

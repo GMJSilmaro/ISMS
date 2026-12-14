@@ -724,12 +724,16 @@ export const orderRepository = {
       notes?: string | null;
       /** Type before this save changed it. Omitted leaves the saved value. */
       convertedFromType?: BranchOrderType;
-      /** `remarks` undefined leaves the line's note as it is. */
+      /**
+       * `remarks` undefined leaves the line's note as it is. `additionalItem` true marks the
+       * line as added through Additional item; false or omitted leaves a saved line's flag.
+       */
       details: {
         modelId: string;
         quantity: number;
         amount?: number | null;
         remarks?: string | null;
+        additionalItem?: boolean;
       }[];
     },
     hooks?: {
@@ -783,6 +787,7 @@ export const orderRepository = {
               quantity: line.quantity,
               amount: line.amount ?? null,
               ...(line.remarks !== undefined ? { remarks: line.remarks } : {}),
+              ...(line.additionalItem === true ? { additionalItem: true } : {}),
             },
           });
           const nextAllocated = allocationQtyByDetailId[detailId];
@@ -802,6 +807,7 @@ export const orderRepository = {
             quantity: line.quantity,
             amount: line.amount ?? null,
             remarks: line.remarks ?? null,
+            additionalItem: line.additionalItem === true,
           },
         });
       }

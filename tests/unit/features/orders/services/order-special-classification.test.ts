@@ -565,6 +565,90 @@ describe("order type follows the lines that are saved", () => {
     );
   });
 
+  it("saves Special and skips Max Qty when a planogram model is re-added through Additional item on create", async () => {
+    await orderService.create("tenant-1", "user-1", {
+      branchId: "branch-1",
+      orderType: "special",
+      brandId: "brand-1",
+      hasFullAccess: true,
+      canCreateManual: true,
+      details: [{ modelId: "model-on", quantity: 50, additionalItem: true }],
+    });
+
+    expect(validateOrderLines).toHaveBeenCalledWith("tenant-1", "branch-1", "special", [
+      { modelId: "model-on", quantity: 50, additionalItem: true },
+    ]);
+    expect(createOrder).toHaveBeenCalledWith(
+      "tenant-1",
+      expect.objectContaining({
+        orderType: "special",
+        details: [expect.objectContaining({ modelId: "model-on", additionalItem: true })],
+      }),
+    );
+  });
+
+  it("saves Special and skips Max Qty when Edit Order puts a planogram model back through Additional item", async () => {
+    findById.mockResolvedValue({
+      id: "order-1",
+      orderNumber: "SO-9",
+      orderType: "manual",
+      status: "draft",
+      branchId: "branch-1",
+      notes: null,
+      brandId: "brand-1",
+      branch: { name: "Makati" },
+      details: [
+        { modelId: "model-on", quantity: 1, additionalItem: false, model: { brandId: "brand-1" } },
+      ],
+    });
+
+    await orderService.updateLines("tenant-1", "user-1", "order-1", {
+      hasFullAccess: true,
+      canCreateManual: true,
+      details: [{ modelId: "model-on", quantity: 50, additionalItem: true }],
+    });
+
+    expect(validateOrderLines).toHaveBeenLastCalledWith("tenant-1", "branch-1", "special", [
+      { modelId: "model-on", quantity: 50, additionalItem: true },
+    ]);
+    expect(updateLines).toHaveBeenCalledWith(
+      "tenant-1",
+      "order-1",
+      expect.objectContaining({
+        orderType: "special",
+        convertedFromType: "manual",
+        details: [expect.objectContaining({ modelId: "model-on", additionalItem: true })],
+      }),
+      expect.anything(),
+    );
+  });
+
+  it("keeps Manual and its Max Qty check on edit when no line came from Additional item", async () => {
+    findById.mockResolvedValue({
+      id: "order-1",
+      orderNumber: "SO-9",
+      orderType: "manual",
+      status: "draft",
+      branchId: "branch-1",
+      notes: null,
+      brandId: "brand-1",
+      branch: { name: "Makati" },
+      details: [
+        { modelId: "model-on", quantity: 1, additionalItem: false, model: { brandId: "brand-1" } },
+      ],
+    });
+
+    await orderService.updateLines("tenant-1", "user-1", "order-1", {
+      hasFullAccess: true,
+      canCreateManual: true,
+      details: [{ modelId: "model-on", quantity: 50 }],
+    });
+
+    expect(validateOrderLines).toHaveBeenLastCalledWith("tenant-1", "branch-1", "manual", [
+      { modelId: "model-on", quantity: 50 },
+    ]);
+  });
+
   it("does not reclassify an approved order", async () => {
     findById.mockResolvedValue({
       id: "order-1",

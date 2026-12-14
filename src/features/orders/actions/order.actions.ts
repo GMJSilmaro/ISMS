@@ -570,22 +570,40 @@ export async function uploadOrderAttachmentAction(formData: FormData) {
   }
 }
 
-/** Order lines from the client: model, whole quantity, and an optional trimmed note. */
+/**
+ * Order lines from the client: model, whole quantity, and an optional trimmed note.
+ * Additional item counts only for someone who can create a Special order.
+ */
 function editedOrderLines(
-  details: readonly { modelId: string; quantity: number; remarks?: string | null }[],
-): { modelId: string; quantity: number; remarks?: string | null }[] {
+  details: readonly {
+    modelId: string;
+    quantity: number;
+    remarks?: string | null;
+    additionalItem?: boolean;
+  }[],
+  canCreateSpecial: boolean,
+): { modelId: string; quantity: number; remarks?: string | null; additionalItem: boolean }[] {
   return details.map((line) => ({
     modelId: String(line.modelId),
     quantity: Number(line.quantity),
     ...(line.remarks === undefined
       ? {}
       : { remarks: typeof line.remarks === "string" && line.remarks.trim() ? line.remarks.trim() : null }),
+    additionalItem: canCreateSpecial && line.additionalItem === true,
   }));
 }
 
 export async function updateOrderAction(
   orderId: string,
-  input: { details: { modelId: string; quantity: number; remarks?: string | null }[] },
+  input: {
+    details: {
+      modelId: string;
+      quantity: number;
+      remarks?: string | null;
+      /** Added or put back through Additional item on Edit Order. */
+      additionalItem?: boolean;
+    }[];
+  },
 ) {
   const session = await requireAuth();
   const existing = await orderRepository.findById(session.user.tenantId, orderId);
@@ -611,7 +629,10 @@ export async function updateOrderAction(
     const updated = await orderService.updateLines(session.user.tenantId, session.user.id, orderId, {
       hasFullAccess: hasFullOrderAccess(session.user.permissions),
       canCreateManual: hasOrderPermission(session.user.permissions, "manual", "create"),
-      details: editedOrderLines(input.details),
+      details: editedOrderLines(
+        input.details,
+        hasOrderPermission(session.user.permissions, "special", "create"),
+      ),
     });
     revalidateOrderPaths(existing.orderType);
     if (updated.orderType !== existing.orderType) revalidateOrderPaths(updated.orderType);

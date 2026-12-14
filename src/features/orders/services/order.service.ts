@@ -789,8 +789,17 @@ export const orderService = {
     orderId: string,
     opts: {
       hasFullAccess: boolean;
-      /** `remarks` undefined leaves that line's note as it is. */
-      details: { modelId: string; quantity: number; remarks?: string | null }[];
+      /**
+       * `remarks` undefined leaves that line's note as it is. `additionalItem` marks a model
+       * added (or put back) through Additional item on this edit: the order is Special and
+       * Max Qty is not checked for it.
+       */
+      details: {
+        modelId: string;
+        quantity: number;
+        remarks?: string | null;
+        additionalItem?: boolean;
+      }[];
       /**
        * False when this person cannot create a Manual order.
        * They stay on Special when every saved line is on the shelf plan.
@@ -829,7 +838,9 @@ export const orderService = {
         status: order.status,
         hasSpecialLine:
           marked.hasOffPlanogramLine ||
-          opts.details.some((line) => additionalModelIds.has(line.modelId)),
+          opts.details.some(
+            (line) => line.additionalItem === true || additionalModelIds.has(line.modelId),
+          ),
         // Only edit_pending holders (the Team Leader step) can save at Pending SP.
         editedWhilePending:
           order.status === "pending_sp" && orderLinesChanged(order.details, opts.details),

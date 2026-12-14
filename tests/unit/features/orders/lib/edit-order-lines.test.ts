@@ -1,6 +1,8 @@
 import {
   editOrderDrafts,
+  editOrderHasNewExtraItem,
   editOrderLines,
+  editSheetOrderType,
   editedOrderType,
 } from "@/features/orders/lib/edit-order-lines";
 import { EMPTY_WORKSHEET_DRAFT } from "@/features/orders/lib/order-worksheet-rows";
@@ -83,7 +85,51 @@ describe("Edit Order page save lines", () => {
         ],
         new Set(["c"]),
       ),
-    ).toEqual([{ modelId: "a", quantity: 2, remarks: "rush" }]);
+    ).toEqual([{ modelId: "a", quantity: 2, remarks: "rush", additionalItem: false }]);
+  });
+
+  it("marks only the models added or put back through Additional item", () => {
+    expect(
+      editOrderLines(
+        [
+          { modelId: "a", requestedQty: 2, remarks: "", additionalItem: true },
+          { modelId: "back", requestedQty: 9, remarks: "", additionalItem: true },
+        ],
+        new Set(),
+        new Set(["back"]),
+      ),
+    ).toEqual([
+      { modelId: "a", quantity: 2, remarks: null, additionalItem: false },
+      { modelId: "back", quantity: 9, remarks: null, additionalItem: true },
+    ]);
+  });
+});
+
+describe("extra items on Edit Order", () => {
+  it("counts an extra item that is still on the order with a quantity", () => {
+    expect(
+      editOrderHasNewExtraItem({
+        extraIds: new Set(["back"]),
+        removedIds: new Set(),
+        drafts: { back: { requestedQty: 9 } },
+      }),
+    ).toBe(true);
+  });
+
+  it("ignores an extra item at quantity 0 or removed again", () => {
+    expect(
+      editOrderHasNewExtraItem({
+        extraIds: new Set(["zero", "gone"]),
+        removedIds: new Set(["gone"]),
+        drafts: { zero: { requestedQty: 0 }, gone: { requestedQty: 4 } },
+      }),
+    ).toBe(false);
+  });
+
+  it("lists a Manual sheet as Special once it has an extra item, so no suggestion cap", () => {
+    expect(editSheetOrderType("manual", true)).toBe("special");
+    expect(editSheetOrderType("manual", false)).toBe("manual");
+    expect(editSheetOrderType("special", false)).toBe("special");
   });
 });
 
