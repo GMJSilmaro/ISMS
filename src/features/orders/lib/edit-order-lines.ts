@@ -48,7 +48,11 @@ export function editOrderDrafts(input: {
   return drafts;
 }
 
-/** Lines the edit saves: models with a quantity of at least 1, with a trimmed note or null. */
+/**
+ * Lines the edit saves: models with a quantity of at least 1, with a trimmed note or null.
+ * `additionalItem` is true only for a model added (or put back) through Additional item on
+ * this page, so the server saves the order as Special and skips Max Qty for it.
+ */
 export function editOrderLines(
   lines: readonly {
     modelId: string;
@@ -57,12 +61,42 @@ export function editOrderLines(
     additionalItem?: boolean;
   }[],
   removedIds: ReadonlySet<string>,
-): { modelId: string; quantity: number; remarks: string | null }[] {
+  extraIds: ReadonlySet<string> = new Set(),
+): { modelId: string; quantity: number; remarks: string | null; additionalItem: boolean }[] {
   return buildOrderCreateDetails(lines, removedIds).map((line) => ({
     modelId: line.modelId,
     quantity: line.quantity,
     remarks: line.remarks,
+    additionalItem: extraIds.has(line.modelId),
   }));
+}
+
+/**
+ * True while a model added through Additional item on this page (a new one, or one put
+ * back after it was removed) is still on the order with a quantity of at least 1.
+ */
+export function editOrderHasNewExtraItem(input: {
+  extraIds: ReadonlySet<string>;
+  removedIds: ReadonlySet<string>;
+  drafts: Readonly<Record<string, { requestedQty: number } | undefined>>;
+}): boolean {
+  for (const modelId of input.extraIds) {
+    if (input.removedIds.has(modelId)) continue;
+    const qty = input.drafts[modelId]?.requestedQty ?? 0;
+    if (Number.isFinite(qty) && qty >= 1) return true;
+  }
+  return false;
+}
+
+/**
+ * Type the Edit Order sheet lists and caps quantities with. A new extra item makes the
+ * order Special, so Manual's suggestion cap no longer applies, the same as Create Order.
+ */
+export function editSheetOrderType(
+  sheetType: BranchOrderType,
+  hasNewExtraItem: boolean,
+): BranchOrderType {
+  return hasNewExtraItem && sheetType === "manual" ? "special" : sheetType;
 }
 
 /**
