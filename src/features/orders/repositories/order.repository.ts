@@ -6,6 +6,7 @@ import {
   getInitialOrderStatus,
   getOrderApprovalChain,
 } from "@/features/orders/constants/order-workflow";
+import { orderStepPermission } from "@/features/orders/constants/order-step-permissions";
 import {
   hasQueryableTypeScopes,
   orderScopeWhere,
@@ -113,6 +114,32 @@ export type TeamLeaderQueueScope = {
 
 const TEAM_LEADER_ROLE_SLUG = "tl";
 
+/** The Team Leader review step. Only a TL-type role is given it in Settings → Roles. */
+const TEAM_LEADER_STEP_PERMISSION = orderStepPermission("auto_replenish", "approve_tl");
+
+/** Admin roles may hold every permission; holding the TL step does not make them a TL. */
+const ADMIN_ROLE_SLUGS = ["super_admin", "tenant_admin"];
+
+/**
+ * A Team Leader role in this tenant: the seeded `tl` role, a custom role named
+ * "Team Leader", or any non-admin role that grants the Team Leader review step.
+ * Tenants rename and clone roles in Settings → Roles, so the slug alone misses them.
+ */
+export function teamLeaderRoleWhere(tenantId: string): Prisma.RoleWhereInput {
+  return {
+    tenantId,
+    deletedAt: null,
+    OR: [
+      { slug: TEAM_LEADER_ROLE_SLUG },
+      { name: { contains: "team leader", mode: "insensitive" } },
+      {
+        slug: { notIn: ADMIN_ROLE_SLUGS },
+        rolePermissions: { some: { permission: { slug: TEAM_LEADER_STEP_PERMISSION } } },
+      },
+    ],
+  };
+}
+
 function teamLeaderQueueOrderWhere(
   tenantId: string,
   scope: TeamLeaderQueueScope,
@@ -170,7 +197,7 @@ function orderPrismaOrderBy(
 
 export const orderRepository = {
   /**
-   * Team Leaders for this Orders queue: role `tl`, still able to sign in, with an
+   * Team Leaders for this Orders queue: a Team Leader role (see `teamLeaderRoleWhere`), still able to sign in, with an
    * active branch AOR or dealer AOR covering a branch that has an order in the queue.
    */
   listTeamLeaderOptions(tenantId: string, scope: TeamLeaderQueueScope) {
@@ -189,15 +216,7 @@ export const orderRepository = {
         tenantId,
         deletedAt: null,
         disabledAt: null,
-        userRoles: {
-          some: {
-            role: {
-              tenantId,
-              slug: TEAM_LEADER_ROLE_SLUG,
-              deletedAt: null,
-            },
-          },
-        },
+        userRoles: { some: { role: teamLeaderRoleWhere(tenantId) } },
         OR: [
           {
             aors: {
