@@ -443,8 +443,10 @@ export const orderRepository = {
         id: true,
         orderNumber: true,
         orderType: true,
+        convertedFromType: true,
         status: true,
         branchId: true,
+        brandId: true,
         notes: true,
         attachments: true,
         sapDocType: true,
@@ -477,7 +479,7 @@ export const orderRepository = {
             remarks: true,
             spRemarks: true,
             poNumber: true,
-            model: { select: { skuCode: true, name: true, cbm: true } },
+            model: { select: { skuCode: true, name: true, cbm: true, brandId: true } },
           },
         },
         approvalLevels: {
@@ -720,7 +722,15 @@ export const orderRepository = {
       fromStatus: BranchOrderStatus;
       /** Set when Manual or Special lines are reclassified. Omitted leaves the note. */
       notes?: string | null;
-      details: { modelId: string; quantity: number; amount?: number | null }[];
+      /** Type before this save changed it. Omitted leaves the saved value. */
+      convertedFromType?: BranchOrderType;
+      /** `remarks` undefined leaves the line's note as it is. */
+      details: {
+        modelId: string;
+        quantity: number;
+        amount?: number | null;
+        remarks?: string | null;
+      }[];
     },
     hooks?: {
       syncAllocations?: (tx: Prisma.TransactionClient) => Promise<Record<string, number>>;
@@ -769,7 +779,11 @@ export const orderRepository = {
         if (detailId && !removeIds.has(detailId)) {
           await tx.branchOrderDetail.update({
             where: { id: detailId },
-            data: { quantity: line.quantity, amount: line.amount ?? null },
+            data: {
+              quantity: line.quantity,
+              amount: line.amount ?? null,
+              ...(line.remarks !== undefined ? { remarks: line.remarks } : {}),
+            },
           });
           const nextAllocated = allocationQtyByDetailId[detailId];
           if (nextAllocated != null) {
@@ -787,6 +801,7 @@ export const orderRepository = {
             modelId: line.modelId,
             quantity: line.quantity,
             amount: line.amount ?? null,
+            remarks: line.remarks ?? null,
           },
         });
       }
@@ -800,6 +815,7 @@ export const orderRepository = {
       const classified = {
         orderType: data.orderType,
         ...(data.notes !== undefined ? { notes: data.notes } : {}),
+        ...(data.convertedFromType ? { convertedFromType: data.convertedFromType } : {}),
       };
 
       if (data.fromStatus !== "draft") {
